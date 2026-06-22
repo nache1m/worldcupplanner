@@ -1,0 +1,37 @@
+@using InterfazUsuario.Data
+@inject LogicaSesion LogicaSesion
+@inject NavigationManager Navegacion
+
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        @{
+            var pageName = routeData.PageType.Name;
+            if (!LogicaSesion.EsUsuarioActivoSync() && !string.Equals(pageName, "Login", StringComparison.OrdinalIgnoreCase))
+            {
+                Navegacion.NavigateTo("/login");
+            }
+            if ((string.Equals(pageName, "Usuarios", StringComparison.OrdinalIgnoreCase) || string.Equals(pageName, "Estadios", StringComparison.OrdinalIgnoreCase)) && !LogicaSesion.EsUsuarioSync("Administrador"))
+            {
+                Navegacion.NavigateTo("/");
+            }
+            if (LogicaSesion.EsUsuarioExclusivoSync("Periodista") && !EsPaginaPermitidaParaPeriodista(pageName))
+            {
+                Navegacion.NavigateTo("/");
+            }
+        }
+        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)"/>
+        <FocusOnNavigate RouteData="routeData" Selector="h1"/>
+    </Found>
+</Router>
+
+@code {
+    private static bool EsPaginaPermitidaParaPeriodista(string pageName)
+    {
+        return string.Equals(pageName, "Home", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(pageName, "Equipos", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(pageName, "Partidos", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(pageName, "Fixture", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(pageName, "Login", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(pageName, "Notificaciones", StringComparison.OrdinalIgnoreCase);
+    }
+}

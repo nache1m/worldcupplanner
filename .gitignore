@@ -1,0 +1,16 @@
+.idea/
+.vs/
+
+# Build outputs
+bin/
+obj/
+
+# Local data
+data/
+
+# User-specific files
+*.user
+*.suo
+
+# JetBrains Rider
+*.DotSettings.user

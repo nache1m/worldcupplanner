@@ -1,0 +1,71 @@
+﻿@page "/importar"
+@using Servicio
+@inject ServicioEquipo ServicioEquipo 
+
+<PageTitle>Importar</PageTitle>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Importar datos</h1>
+</div>
+<div class="card p-3 col-md-6">
+    <p>Seleccione un archivo (.csv o .txt) para importar Equipos o Estadios.</p>
+    
+    <div class="mb-3">
+        <label class="form-label">Archivo a importar:</label>
+        <InputFile OnChange="CargarArchivo" class="form-control" accept=".csv" />
+    </div>
+
+    @if (_cargando)
+    {
+        <p class="text-info">Procesando archivo...</p>
+    }
+    
+    @if (!string.IsNullOrEmpty(_mensajeExito))
+    {
+        <div class="alert alert-success">@_mensajeExito</div>
+    }
+    
+    @if (!string.IsNullOrEmpty(_mensajeError))
+    {
+        <div class="alert alert-error">@_mensajeError</div>
+    }
+    
+</div>
+
+@code {
+    private bool _cargando = false;
+    private string _mensajeExito = "";
+    private string _mensajeError = "";
+
+    private async Task CargarArchivo(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            _cargando = true;
+            
+            ServicioEquipo.EliminarTodosLosEquipos();
+            
+            var archivo = e.File;
+        
+            using var stream = archivo.OpenReadStream();
+            using var reader = new StreamReader(stream);
+
+            var contenido = await reader.ReadToEndAsync();
+
+            var lineas = contenido
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+            ServicioEquipo.ImportarEquiposExtensibilidad(lineas);
+        
+            await Task.Delay(1000);
+
+            _mensajeExito = $"Archivo '{archivo.Name}' importado con éxito.";
+            _cargando = false;
+        }
+        catch (Exception ex)
+        {
+            _mensajeError = ex.Message;
+            _cargando = false;
+        }
+
+    }
+}

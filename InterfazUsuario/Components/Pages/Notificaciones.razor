@@ -1,0 +1,122 @@
+@page "/notificaciones"
+
+@using Dominio
+@using Dtos
+@using InterfazUsuario.Controladores
+@using InterfazUsuario.Data
+@inject LogicaSesion LogicaSesion
+@inject ControladorNotificacion ControladorNotificacion
+@inject NavigationManager Nav
+
+<PageTitle>Notificaciones</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Notificaciones</h1>
+    @if (_notificaciones.Any(n => !n.Leida))
+    {
+        <button class="btn btn-primary" @onclick="MarcarTodasComoLeidas">Marcar todas como leidas</button>
+    }
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_mensajeError))
+{
+    <div class="alert alert-danger">@_mensajeError</div>
+}
+
+@if (!_notificaciones.Any())
+{
+    <div class="alert alert-info">No hay notificaciones para mostrar.</div>
+}
+else
+{
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Fecha</th>
+            <th>Mensaje</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var notificacion in _notificaciones)
+        {
+            <tr class="@(notificacion.Leida ? "" : "table-warning")">
+                <td>@notificacion.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@notificacion.Mensaje</td>
+                <td>@(notificacion.Leida ? "Leida" : "Pendiente")</td>
+                <td>
+                    @if (!notificacion.Leida)
+                    {
+                        <button class="btn btn-sm btn-primary" @onclick="() => MarcarComoLeida(notificacion.Id)">
+                            Marcar como leida
+                        </button>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<NotificacionDto> _notificaciones = new();
+    private Usuario? _usuarioActual;
+    private string _mensajeError = "";
+
+    protected override void OnInitialized()
+    {
+        _usuarioActual = LogicaSesion.ObtenerUsuarioActual();
+
+        if (_usuarioActual is null)
+        {
+            Nav.NavigateTo("/login");
+            return;
+        }
+
+        if (!_usuarioActual.Roles.HasFlag(Roles.Periodista))
+        {
+            Nav.NavigateTo("/");
+            return;
+        }
+
+        CargarNotificaciones();
+    }
+
+    private void CargarNotificaciones()
+    {
+        if (_usuarioActual is null) return;
+
+        _notificaciones = ControladorNotificacion.ObtenerNotificacionesUsuarioActual().ToList();
+    }
+
+    private void MarcarComoLeida(int id)
+    {
+        if (_usuarioActual is null) return;
+
+        try
+        {
+            ControladorNotificacion.MarcarComoLeida(id);
+            CargarNotificaciones();
+        }
+        catch (Exception ex)
+        {
+            _mensajeError = ex.Message;
+        }
+    }
+
+    private void MarcarTodasComoLeidas()
+    {
+        if (_usuarioActual is null) return;
+
+        try
+        {
+            ControladorNotificacion.MarcarTodasComoLeidas();
+            CargarNotificaciones();
+        }
+        catch (Exception ex)
+        {
+            _mensajeError = ex.Message;
+        }
+    }
+}

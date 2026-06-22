@@ -1,0 +1,109 @@
+@using Dominio
+
+<div class="bracket-match @(Destacado ? "destacado" : "")">
+    <div class="bracket-match-header">
+        <span class="bracket-match-label">@Partido.Etiqueta</span>
+        <span class="bracket-match-fecha">@Partido.Fecha.ToString("dd/MM HH:mm")</span>
+    </div>
+    <div class="bracket-match-body">
+        <div class="bracket-match-team @(EsGanador(Partido.EquipoLocal) ? "ganador" : "")">
+            <span class="bracket-team-name">@Partido.EquipoLocal.Nombre</span>
+            <span class="bracket-team-score">@FormatoGoles(Partido.GolesLocal, EsGanador(Partido.EquipoLocal))</span>
+        </div>
+        <div class="bracket-match-team @(EsGanador(Partido.EquipoVisitante) ? "ganador" : "")">
+            <span class="bracket-team-name">@Partido.EquipoVisitante.Nombre</span>
+            <span
+                class="bracket-team-score">@FormatoGoles(Partido.GolesVisitante, EsGanador(Partido.EquipoVisitante))</span>
+        </div>
+    </div>
+    <div class="bracket-match-footer">@Partido.Estadio.Nombre</div>
+</div>
+
+<style>
+    .bracket-match {
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        padding: 0;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .bracket-match-body {
+        padding: 0.35rem 0.5rem;
+    }
+
+    .bracket-match.destacado {
+        border-color: #ffc107;
+        border-width: 2px;
+    }
+
+    .bracket-match-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.7rem;
+        color: #6c757d;
+        background: #f1f3f5;
+        padding: 0.25rem 0.5rem;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .bracket-match-label {
+        font-weight: 600;
+    }
+
+    .bracket-match-footer {
+        font-size: 0.7rem;
+        color: #6c757d;
+        font-style: italic;
+        background: #f1f3f5;
+        padding: 0.25rem 0.5rem;
+        border-top: 1px solid #dee2e6;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .bracket-match-team {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 2px 0;
+        font-size: 0.9rem;
+    }
+
+    .bracket-match-team.ganador {
+        font-weight: 700;
+        color: #0d6efd;
+    }
+
+    .bracket-team-name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .bracket-team-score {
+        margin-left: 0.5rem;
+        font-variant-numeric: tabular-nums;
+    }
+</style>
+
+@code {
+    [Parameter, EditorRequired] public Partido Partido { get; set; } = null!;
+    [Parameter] public bool Destacado { get; set; }
+
+    private bool EsGanador(Equipo equipo)
+    {
+        return Partido.Vencedor == equipo;
+    }
+
+    private string FormatoGoles(int? goles, bool esGanador)
+    {
+        if (goles == null) return "";
+        if (Partido.DefinicionPenales && esGanador) return $"{goles} (p)";
+        return goles.ToString()!;
+    }
+
+}

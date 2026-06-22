@@ -1,0 +1,156 @@
+@page "/estadios"
+@using Dominio
+@using Dtos
+@using InterfazUsuario.Controladores
+@using Servicio
+@using InterfazUsuario.Data
+@inject ControladorEstadio ControladorEstadio
+@inject NavigationManager NavManager
+@inject LogicaSesion LogicaSesion
+<PageTitle>Estadios</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Gestión de Estadios</h1>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" @onclick="AbrirModalCrear">Crear estadio</button>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_mensajeExito))
+{
+    <div class="alert alert-success">@_mensajeExito</div>
+}
+
+@if (_mostrarModalCrear)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Crear Estadio</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrWhiteSpace(_mensajeError))
+                    {
+                        <div class="alert alert-danger">@_mensajeError</div>
+                    }
+                    <label class="form-label mb-1">Nombre</label>
+                    <input class="form-control mb-2" placeholder="Nombre" @bind="_nombre" />
+                    <label class="form-label mb-1">Ciudad</label>
+                    <input class="form-control mb-2" placeholder="Ciudad" @bind="_ciudad" />
+                    <label class="form-label mb-1">Capacidad</label>
+                    <input class="form-control mb-2" placeholder="Capacidad" type="number" @bind="_capacidad" />
+                    <label class="form-label mb-1">Descripción</label>
+                    <input class="form-control mb-2" placeholder="Descripción" @bind="_descripcion" />
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CerrarModal">Cancelar</button>
+                    <button class="btn btn-primary" disabled="@_isSubmitting" @onclick="CrearEstadio">Crear Estadio</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Ciudad</th>
+            <th>Capacidad</th>
+            <th>Descripción</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach(var e in ControladorEstadio.ObtenerEstadios())
+        {
+            <tr>
+                <td>@e.Nombre</td>
+                <td>@e.Ciudad</td>
+                <td>@e.Capacidad</td>
+                <td>@e.Descripcion</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private string _nombre = "";
+    private string _ciudad = "";
+    private int _capacidad = 20000;
+    private string _descripcion = "";
+    private string _mensajeError = "";
+    private bool _isSubmitting = false;
+    private List<Estadio> estadios = new();
+    private string _mensajeExito = "";
+    private bool _mostrarModalCrear = false;
+
+    protected override void OnInitialized()
+    {
+        estadios = ControladorEstadio.ObtenerEstadios().ToList();
+    }
+
+    protected override void OnParametersSet()
+    {
+        estadios = ControladorEstadio.ObtenerEstadios().ToList();
+    }
+
+    private void CrearEstadio()
+    {
+        _mensajeExito = "";
+        try
+        {
+            _isSubmitting = true;
+            var estadioDto = new EstadioDto(_nombre, _ciudad, _capacidad, _descripcion);
+            ControladorEstadio.RegistrarEstadio(estadioDto);
+            _nombre = _ciudad = _descripcion = "";
+            _capacidad = 20000;
+            estadios = ControladorEstadio.ObtenerEstadios().ToList();
+
+            _mensajeError = "";
+            CancelarEdicion();
+            _mostrarModalCrear = false;
+            _mensajeExito = "Estadio creado correctamente.";
+        }
+        catch (ArgumentException ex)
+        {
+            _mensajeError = ex.Message;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _mensajeError = ex.Message;
+        }
+        catch (Exception)
+        {
+            _mensajeError = "Error inesperado al agregar estadio.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private void CancelarEdicion()
+    {
+        _nombre = "";
+        _ciudad = "";
+        _capacidad = 20000;
+        _mensajeError = "";
+    }
+
+    private void CerrarModal()
+    {
+        CancelarEdicion();
+        _mostrarModalCrear = false;
+        _mensajeError = "";
+    }
+
+    private void AbrirModalCrear()
+    {
+        CancelarEdicion();
+        _mostrarModalCrear = true;
+        _mensajeError = "";
+        _mensajeExito = "";
+    }
+}

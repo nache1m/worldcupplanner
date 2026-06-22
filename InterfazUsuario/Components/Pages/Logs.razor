@@ -1,0 +1,30 @@
+@page "/logs"
+@using Servicio
+@using Servicio.Interfaces
+@inject IServicioLogs ServicioLogs
+
+<PageTitle>Logs</PageTitle>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Logs del Sistema</h1>
+</div>
+<table class="table">
+    <thead>
+    <tr>
+        <th>Fecha y Hora</th>
+        <th>Usuario</th>
+        <th>Acción</th>
+        <th>Detalles</th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach(var log in ServicioLogs.ObtenerLogs())
+    {
+        <tr>
+            <td>@log.DisplayTimestamp</td>
+            <td>@log.Usuario</td>
+            <td>@log.Accion</td>
+            <td>@log.Detalles</td>
+        </tr>
+    }
+    </tbody>
+</table>

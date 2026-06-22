@@ -1,0 +1,472 @@
+@page "/usuarios"
+@using Dominio
+@using Dtos
+@using InterfazUsuario.Controladores
+@using Servicio
+@using InterfazUsuario.Data
+@inject ControladorUsuario ControladorUsuario
+@inject NavigationManager NavManager
+@inject LogicaSesion LogicaSesion
+
+<PageTitle>Usuarios</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Gestión de Usuarios</h1>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" @onclick="AbrirModalCrear">Crear usuario</button>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_mensajeExito))
+{
+    <div class="alert alert-success">@_mensajeExito</div>
+}
+
+@if (_mostrarModalCrear)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Crear Usuario</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrWhiteSpace(_mensajeError))
+                    {
+                        <div class="alert alert-danger">@_mensajeError</div>
+                    }
+                    <label class="form-label mb-1">Nombre</label>
+                    <input class="form-control mb-2" placeholder="Nombre" @bind="_nombre" />
+                    
+                    <label class="form-label mb-1">Apellido</label>
+                    <input class="form-control mb-2" placeholder="Apellido" @bind="_apellido" />
+                    
+                    <label class="form-label mb-1">Email</label>
+                    <input class="form-control mb-2" placeholder="Email" @bind="_email"/>
+
+                    <label class="form-label mb-1">Contraseña</label>
+                    <input class="form-control mb-2" placeholder="Contraseña" type="password" @bind="_contrasena"/>
+                    
+                    <label class="form-label mb-1">Fecha de nacimiento</label>
+                    <input type="date" class="form-control" @bind="_fechaNacimiento"/>
+                    
+                    <label class="form-label mb-1">Roles</label>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="rolAdministrador" @bind="_esAdministrador" />
+                        <label class="form-check-label" for="rolAdministrador">
+                            Administrador
+                        </label>
+                    </div>
+                    
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="rolPeriodista" @bind="_esPeriodista" />
+                        <label class="form-check-label" for="rolPeriodista">
+                            Periodista
+                        </label>
+                    </div>
+                    
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CerrarModal">Cancelar</button>
+                    <button class="btn btn-primary" disabled="@_isSubmitting"
+                            @onclick="CrearUsuario">Guardar Usuario</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (_mostrarModalEditar)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Crear Usuario</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrWhiteSpace(_mensajeError))
+                    {
+                        <div class="alert alert-danger">@_mensajeError</div>
+                    }
+                    <label class="form-label mb-1">Nombre</label>
+                    <input class="form-control mb-2" placeholder="Nombre" @bind="_nombre" />
+                    
+                    <label class="form-label mb-1">Apellido</label>
+                    <input class="form-control mb-2" placeholder="Apellido" @bind="_apellido" />
+                    
+                    <label class="form-label mb-1">Email</label>
+                    <input class="form-control mb-2" placeholder="Email" @bind="_email" disabled="@_editando"/>
+                    
+                    <label class="form-label mb-1">Fecha de nacimiento</label>
+                    <input type="date" class="form-control" @bind="_fechaNacimiento"/>
+                    
+                    <label class="form-label mb-1">Roles</label>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="rolAdministrador" @bind="_esAdministrador" />
+                        <label class="form-check-label" for="rolAdministrador">
+                            Administrador
+                        </label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="rolPeriodista" @bind="_esPeriodista" />
+                        <label class="form-check-label" for="rolPeriodista">
+                            Periodista
+                        </label>
+                    </div>
+                    
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CerrarModal">Cancelar</button>
+                    <button class="btn btn-primary" disabled="@_isSubmitting"
+                            @onclick="ActualizarUsuario">Guardar Usuario</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (_mostrarModalCambiarContrasena)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Cambiar contraseña</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarModalCambiarContrasena"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrWhiteSpace(_mensajeError))
+                    {
+                        <div class="alert alert-danger">@_mensajeError</div>
+                    }
+
+                    <p>
+                        Usuario: <strong>@_emailCambioContrasena</strong>
+                    </p>
+
+                    <label class="form-label mb-1">Nueva contraseña</label>
+                    <input class="form-control mb-2"
+                           placeholder="Nueva contraseña"
+                           type="password"
+                           @bind="_nuevaContrasena" />
+
+                    <label class="form-label mb-1">Confirmar nueva contraseña</label>
+                    <input class="form-control mb-2"
+                           placeholder="Confirmar nueva contraseña"
+                           type="password"
+                           @bind="_confirmacionNuevaContrasena" />
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CerrarModalCambiarContrasena">
+                        Cancelar
+                    </button>
+                    <button class="btn btn-warning"
+                            disabled="@_isSubmitting"
+                            @onclick="CambiarContrasena">
+                        Cambiar contraseña
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+
+<table class="table">
+    
+    <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Email</th>
+            <th>Fecha de Nacimiento</th>
+            <th>Rol</th>
+            <th></th>
+        </tr>
+    </thead>
+    
+    <tbody>
+        @foreach (var u in usuarios)
+        {
+            <tr>
+                <td>@u.Nombre @u.Apellido</td>
+                <td>@u.Email</td>
+                <td>@u.FechaNacimiento.ToString("dd/MM/yyyy")</td>
+                <td>@MostrarRoles(u.Roles)</td>
+                <td>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button class="btn btn-sm btn-primary" @onclick="() => AbrirModalEditar(u)">
+                            Editar
+                        </button>
+
+                        <button class="btn btn-sm btn-secondary" @onclick="() => AbrirModalCambiarContrasena(u)">
+                            Cambiar contraseña
+                        </button>
+
+                        <button class="btn btn-sm btn-danger" @onclick="() => EliminarUsuario(u.Email)">
+                            Eliminar
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private string _nombre = "";
+    private string _apellido = "";
+    private string _email = "";
+    private string _contrasena = "";
+    private string _mensajeError = "";
+    private List<Usuario> usuarios = new();
+    private string _mensajeExito = "";
+    private bool _esAdministrador = false;
+    private bool _esPeriodista =  false;
+    private bool _isSubmitting = false;
+    private bool _editando = false;
+    private DateOnly _fechaNacimiento = DateOnly.FromDateTime(DateTime.Today);
+    
+    private bool _mostrarModalCrear = false;
+    private bool _mostrarModalEditar = false;
+    private bool _mostrarModalCambiarContrasena = false;
+    
+    private string _emailCambioContrasena = "";
+    private string _nuevaContrasena = "";
+    private string _confirmacionNuevaContrasena = "";
+    
+    private int _cantUsuarios => ControladorUsuario.ObtenerUsuarios().Count();
+
+
+    protected override void OnInitialized()
+    {
+        if (!LogicaSesion.EsUsuarioSync("Administrador"))
+        {
+            NavManager.NavigateTo("/");
+            return;
+        }
+        usuarios = ControladorUsuario.ObtenerUsuarios().ToList();
+    }
+
+    protected override void OnParametersSet()
+    {
+        usuarios = ControladorUsuario.ObtenerUsuarios().ToList();
+    }
+
+    private void ActualizarUsuario()
+    {
+        try
+        {
+            var rolesSeleccionados = _esPeriodista ? Roles.Periodista : Roles.Editor;
+
+            if (_esAdministrador)
+                rolesSeleccionados |= Roles.Administrador;
+            
+            var usuarioActualizado = new UsuarioDto(_nombre, _apellido, _email, _fechaNacimiento, _contrasena, rolesSeleccionados);
+            ControladorUsuario.ActualizarUsuario(_email, usuarioActualizado);
+            _mensajeError = "";
+            _mensajeExito = "Usuario actualizado correctamente.";
+            CerrarModal();
+        }
+        catch (Exception ex)
+        {
+            _mensajeError = ex.Message;
+        }
+    } 
+
+    private void CrearUsuario()
+    {
+        try
+        {
+            _mensajeExito = "";
+            
+            _isSubmitting = true;
+            
+            var rolesSeleccionados = _esPeriodista ? Roles.Periodista : Roles.Editor;
+
+            if (_esAdministrador)
+                rolesSeleccionados |= Roles.Administrador;
+            
+            var nuevo = new UsuarioDto(_nombre, _apellido, _email, _fechaNacimiento, _contrasena, rolesSeleccionados);
+            ControladorUsuario.RegistrarUsuario(nuevo);
+            usuarios = ControladorUsuario.ObtenerUsuarios().ToList();
+            
+            _mensajeError = "";
+            LimpiarInputs();
+            _mostrarModalCrear = false;
+            
+            _mensajeExito = "Usuario creado correctamente.";
+        }
+        catch (ArgumentException ex)
+        {
+            _mensajeError = ex.Message;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _mensajeError = ex.Message;
+        }
+        catch (Exception)
+        {
+            _mensajeError = "Error inesperado al crear usuario.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+    
+    private void LimpiarInputs()
+    {
+        _nombre = "";
+        _apellido = "";
+        _email = "";
+        _contrasena = "";
+        _esAdministrador = false;
+        _esPeriodista = false;
+    }
+    
+    private void CerrarModal()
+    {
+        LimpiarInputs();
+        _mostrarModalCrear = false;
+        _mostrarModalEditar = false;
+        _mensajeError = "";
+    }
+    
+    private void AbrirModalCrear()
+    {
+        LimpiarInputs();
+        _mostrarModalCrear = true;
+        _mensajeError = "";
+        _mensajeExito = "";
+    }
+    
+    private string MostrarRoles(Roles roles)
+    {
+        var tieneAdministrador = roles.HasFlag(Roles.Administrador);
+        var tieneEditor = roles.HasFlag(Roles.Editor);
+        var tienePeriodista = roles.HasFlag(Roles.Periodista);
+
+        if (tieneAdministrador && tieneEditor && tienePeriodista)
+            return "Administrador, Editor y Periodista";
+
+        if (tieneAdministrador && tieneEditor)
+            return "Administrador y Editor";
+
+        if (tieneAdministrador && tienePeriodista)
+            return "Administrador y Periodista";
+
+        if (tieneAdministrador)
+            return "Administrador";
+
+        if (tieneEditor)
+            return "Editor";
+
+        if (tienePeriodista)
+            return "Periodista";
+
+        return "Sin roles";
+    }
+    
+    private void AbrirModalEditar(Usuario usuario)
+    {
+        LimpiarInputs();
+        _mostrarModalEditar = true;
+        _editando = true;
+        _nombre = usuario.Nombre;
+        _apellido = usuario.Apellido;
+        _email = usuario.Email;
+        _contrasena = usuario.Contrasena;
+        _fechaNacimiento = usuario.FechaNacimiento;
+        _esAdministrador = usuario.Roles.HasFlag(Roles.Administrador);
+        _esPeriodista = usuario.Roles.HasFlag(Roles.Periodista);
+    }
+    
+    private void AbrirModalCambiarContrasena(Usuario usuario)
+    {
+        _mensajeError = "";
+        _mensajeExito = "";
+        _emailCambioContrasena = usuario.Email;
+        _nuevaContrasena = "";
+        _confirmacionNuevaContrasena = "";
+        _mostrarModalCambiarContrasena = true;
+    }
+    
+    private void CerrarModalCambiarContrasena()
+    {
+        _mensajeError = "";
+        _emailCambioContrasena = "";
+        _nuevaContrasena = "";
+        _confirmacionNuevaContrasena = "";
+        _mostrarModalCambiarContrasena = false;
+    }
+    
+    private void CambiarContrasena()
+    {
+        try
+        {
+            _mensajeError = "";
+            _mensajeExito = "";
+            _isSubmitting = true;
+
+            if (string.IsNullOrWhiteSpace(_nuevaContrasena))
+                throw new ArgumentException("La nueva contraseña es obligatoria.");
+
+            if (_nuevaContrasena != _confirmacionNuevaContrasena)
+                throw new ArgumentException("Las contraseñas no coinciden.");
+
+            ControladorUsuario.ActualizarContrasenaUsuario(_emailCambioContrasena, _nuevaContrasena);
+
+            usuarios = ControladorUsuario.ObtenerUsuarios().ToList();
+
+            CerrarModalCambiarContrasena();
+            _mensajeExito = "Contraseña actualizada correctamente.";
+        }
+        catch (ArgumentException ex)
+        {
+            _mensajeError = ex.Message;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _mensajeError = ex.Message;
+        }
+        catch (Exception)
+        {
+            _mensajeError = "Error inesperado al cambiar la contraseña.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+    
+    private void EliminarUsuario(string email)
+    {
+        try
+        {
+            _mensajeError = "";
+            _mensajeExito = "";
+
+            ControladorUsuario.EliminarUsuario(email);
+
+            usuarios = ControladorUsuario.ObtenerUsuarios().ToList();
+
+            _mensajeExito = "Usuario eliminado correctamente.";
+        }
+        catch (ArgumentException ex)
+        {
+            _mensajeError = ex.Message;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _mensajeError = ex.Message;
+        }
+        catch (Exception)
+        {
+            _mensajeError = "Error inesperado al eliminar usuario.";
+        }
+    }
+    
+}

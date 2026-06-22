@@ -1,0 +1,102 @@
+@page "/mi-cuenta"
+
+@using Dominio
+@using InterfazUsuario.Controladores
+@using Servicio
+@using InterfazUsuario.Data
+@inject  ControladorUsuario ControladorUsuario
+@inject NavigationManager NavManager
+@inject LogicaSesion LogicaSesion
+
+<PageTitle>Mi cuenta</PageTitle>
+
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <h1>Mi cuenta</h1>
+
+        @if (!string.IsNullOrWhiteSpace(_mensajeExito))
+        {
+            <div class="alert alert-success">@_mensajeExito</div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_mensajeError))
+        {
+            <div class="alert alert-danger">@_mensajeError</div>
+        }
+
+        <div class="card p-3">
+            <label class="form-label mb-1">Usuario (email)</label>
+            <input class="form-control mb-2" value="@_email" disabled />
+
+            <label class="form-label mb-1">Nueva contraseña</label>
+            <input class="form-control mb-2" type="password" @bind="_nuevaContrasena" />
+
+            <label class="form-label mb-1">Confirmar nueva contraseña</label>
+            <input class="form-control mb-2" type="password" @bind="_confirmacionNuevaContrasena" />
+
+            <div class="d-flex justify-content-end">
+                <button class="btn btn-primary" @onclick="CambiarContrasena" disabled="@_isSubmitting">Cambiar contraseña</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _email = "";
+    private string _nuevaContrasena = "";
+    private string _confirmacionNuevaContrasena = "";
+    private string _mensajeError = "";
+    private string _mensajeExito = "";
+    private bool _isSubmitting = false;
+
+    protected override void OnInitialized()
+    {
+        var usuario = ControladorUsuario.ObtenerUsuarioLogeado();
+        if (usuario is null || !usuario.Roles.HasFlag(Roles.Editor))
+        {
+            // Sólo editores (por requerimiento) pueden cambiar su contraseña aquí
+            NavManager.NavigateTo("/");
+            return;
+        }
+
+        _email = usuario.Email;
+    }
+
+    private void CambiarContrasena()
+    {
+        try
+        {
+            _mensajeError = "";
+            _mensajeExito = "";
+            _isSubmitting = true;
+
+            if (string.IsNullOrWhiteSpace(_nuevaContrasena))
+                throw new ArgumentException("La nueva contraseña es obligatoria.");
+
+            if (_nuevaContrasena != _confirmacionNuevaContrasena)
+                throw new ArgumentException("Las contraseñas no coinciden.");
+
+            ControladorUsuario.ActualizarContrasenaUsuario(_email, _nuevaContrasena);
+
+            _mensajeExito = "Contraseña actualizada correctamente.";
+            _nuevaContrasena = "";
+            _confirmacionNuevaContrasena = "";
+        }
+        catch (ArgumentException ex)
+        {
+            _mensajeError = ex.Message;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _mensajeError = ex.Message;
+        }
+        catch (Exception)
+        {
+            _mensajeError = "Error inesperado al cambiar la contraseña.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+}
