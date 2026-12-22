@@ -33,7 +33,7 @@ El sorteo y las llaves se componen primero para escritorio. En celular tienen un
 ## Capabilities and Constraints
 
 - **Stack:** Blazor Server en .NET 8, EF Core y SQL Server. Se mantiene.
-- **Alcance del rediseño:** solo `InterfazUsuario`. `Dominio`, `Servicio` y sus tests no se modifican. Bootstrap se retira.
+- **Alcance del rediseño:** solo `InterfazUsuario`. `Dominio`, `Servicio` y sus tests no se modifican.
 - **Movimiento:** GSAP para las secuencias, con el criterio de las skills de Emil Kowalski para decidir qué se anima, cuánto dura y cómo se interrumpe.
 - **Diseño:** toda la interfaz se diseña con Impeccable y taste-skill (`design-taste-frontend`). Ante un choque, manda la dirección visual elegida con el usuario.
 - **Sorteo:** 4 bombos de 12 por ranking, 12 grupos (A–L) de 4; máximo 2 equipos UEFA por grupo y 1 de cada una de las demás confederaciones. El servicio devuelve el resultado terminado: la animación representa ese resultado, nunca lo inventa.

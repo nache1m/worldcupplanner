@@ -1,102 +1,61 @@
 @page "/mi-cuenta"
-
 @using Dominio
 @using InterfazUsuario.Controladores
-@using Servicio
-@using InterfazUsuario.Data
-@inject  ControladorUsuario ControladorUsuario
+@inject ControladorUsuario ControladorUsuario
 @inject NavigationManager NavManager
-@inject LogicaSesion LogicaSesion
 
-<PageTitle>Mi cuenta</PageTitle>
+<PageTitle>Mi cuenta | WorldCup Planner 2026</PageTitle>
 
-<div class="row">
-    <div class="col-md-6 mx-auto">
-        <h1>Mi cuenta</h1>
-
-        @if (!string.IsNullOrWhiteSpace(_mensajeExito))
-        {
-            <div class="alert alert-success">@_mensajeExito</div>
-        }
-
-        @if (!string.IsNullOrWhiteSpace(_mensajeError))
-        {
-            <div class="alert alert-danger">@_mensajeError</div>
-        }
-
-        <div class="card p-3">
-            <label class="form-label mb-1">Usuario (email)</label>
-            <input class="form-control mb-2" value="@_email" disabled />
-
-            <label class="form-label mb-1">Nueva contraseña</label>
-            <input class="form-control mb-2" type="password" @bind="_nuevaContrasena" />
-
-            <label class="form-label mb-1">Confirmar nueva contraseña</label>
-            <input class="form-control mb-2" type="password" @bind="_confirmacionNuevaContrasena" />
-
-            <div class="d-flex justify-content-end">
-                <button class="btn btn-primary" @onclick="CambiarContrasena" disabled="@_isSubmitting">Cambiar contraseña</button>
-            </div>
+<section class="campo campo-entero">
+    <div class="campo-dentro">
+        <h1 class="campo-titulo campo-titulo-frase" tabindex="-1">Mi cuenta</h1>
+        <div class="campo-lado">
+            <p class="campo-frase cortable">@_email</p>
+            <form class="formulario formulario-corto" @onsubmit="CambiarContrasena">
+                <input type="email" hidden autocomplete="username" value="@_email"/>
+                <label>Contraseña nueva<input type="password" required minlength="8" autocomplete="new-password" @bind="_contrasena"/></label>
+                <label>Repetila<input type="password" required minlength="8" autocomplete="new-password" @bind="_repetida"/></label>
+                <p class="campo-nota">Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo.</p>
+                <div class="botones"><button class="boton boton-principal">Cambiar contraseña</button></div>
+                @if (_mensajeError != "") { <p class="error" role="alert">@_mensajeError</p> }
+            </form>
+            <p class="campo-frase" role="status">@_exito</p>
         </div>
     </div>
-</div>
+</section>
 
 @code {
     private string _email = "";
-    private string _nuevaContrasena = "";
-    private string _confirmacionNuevaContrasena = "";
+    private string _contrasena = "";
+    private string _repetida = "";
     private string _mensajeError = "";
-    private string _mensajeExito = "";
-    private bool _isSubmitting = false;
+    private string _exito = "";
 
     protected override void OnInitialized()
     {
         var usuario = ControladorUsuario.ObtenerUsuarioLogeado();
         if (usuario is null || !usuario.Roles.HasFlag(Roles.Editor))
         {
-            // Sólo editores (por requerimiento) pueden cambiar su contraseña aquí
+            // Solo los editores, por requerimiento, cambian su contraseña acá.
             NavManager.NavigateTo("/");
             return;
         }
-
         _email = usuario.Email;
     }
 
     private void CambiarContrasena()
     {
+        _mensajeError = _exito = "";
         try
         {
-            _mensajeError = "";
-            _mensajeExito = "";
-            _isSubmitting = true;
-
-            if (string.IsNullOrWhiteSpace(_nuevaContrasena))
-                throw new ArgumentException("La nueva contraseña es obligatoria.");
-
-            if (_nuevaContrasena != _confirmacionNuevaContrasena)
-                throw new ArgumentException("Las contraseñas no coinciden.");
-
-            ControladorUsuario.ActualizarContrasenaUsuario(_email, _nuevaContrasena);
-
-            _mensajeExito = "Contraseña actualizada correctamente.";
-            _nuevaContrasena = "";
-            _confirmacionNuevaContrasena = "";
+            if (_contrasena != _repetida) throw new ArgumentException("Las contraseñas no coinciden.");
+            ControladorUsuario.ActualizarContrasenaUsuario(_email, _contrasena);
+            _contrasena = _repetida = "";
+            _exito = "Listo. La próxima vez entrás con la contraseña nueva.";
         }
-        catch (ArgumentException ex)
+        catch (Exception ex)
         {
             _mensajeError = ex.Message;
-        }
-        catch (InvalidOperationException ex)
-        {
-            _mensajeError = ex.Message;
-        }
-        catch (Exception)
-        {
-            _mensajeError = "Error inesperado al cambiar la contraseña.";
-        }
-        finally
-        {
-            _isSubmitting = false;
         }
     }
 }

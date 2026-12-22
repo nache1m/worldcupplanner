@@ -1,146 +1,99 @@
 @page "/exportacion"
-@using Microsoft.JSInterop
-@using System
 @using InterfazUsuario.Controladores
 @using InterfazUsuario.Data
-@using Microsoft.AspNetCore.Components.Forms
+@using Servicio
 @inject ControladorExportacion ControladorExportacion
+@inject ServicioPartido ServicioPartido
 @inject LogicaSesion LogicaSesion
 @inject IJSRuntime JSRuntime
 
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Administrador, Periodista")]
 
-<PageTitle>Exportación</PageTitle>
+<PageTitle>Exportar | WorldCup Planner 2026</PageTitle>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1>Exportación Auditorías y Fixture</h1>
-    </div>
-
-    <div class="row mb-3">
-        <div class="col-3">
-            <label class="form-label">Desde</label>
-            <InputDate @bind-Value="_desde" class="form-control" />
-        </div>
-        <div class="col-3">
-            <label class="form-label">Hasta</label>
-            <InputDate @bind-Value="_hasta" class="form-control" />
-        </div>
-    </div>
-
-    @if (!_tieneAcceso)
-    {
-        <div class="alert alert-danger">No tiene permisos para exportar. Acceso restringido a Administrador y Periodista.</div>
-    }
-    else
-    {
-        <div class="d-flex flex-wrap gap-4 mb-4">
-            <div>
-                <span class="d-block text-muted mb-1 small fw-bold">Auditoría</span>
-                <div class="btn-group" role="group" aria-label="Exportar Logs">
-                    <button class="btn btn-primary" @onclick="ExportarLogsCsv">
-                        CSV
-                    </button>
-                    <button class="btn btn-primary" @onclick="ExportarLogsXlsx">
-                        Excel
-                    </button>
+<section class="campo campo-entero">
+    <div class="campo-dentro">
+        <h1 class="campo-titulo campo-titulo-frase" tabindex="-1">Exportar</h1>
+        <div class="campo-lado">
+            @if (!TieneAcceso)
+            {
+                <p class="campo-frase">Solo administradores y periodistas pueden exportar.</p>
+            }
+            else
+            {
+                <div class="solapas">
+                    <button type="button" aria-pressed="@(_auditoria ? "false" : "true")" @onclick="() => Elegir(false)">Fixture</button>
+                    <button type="button" aria-pressed="@(_auditoria ? "true" : "false")" @onclick="() => Elegir(true)">Auditoría</button>
                 </div>
-            </div>
-
-            <div>
-                <span class="d-block text-muted mb-1 small fw-bold">Fixture</span>
-                <div class="btn-group" role="group" aria-label="Exportar Fixture">
-                    <button class="btn btn-outline-primary" @onclick="ExportarFixtureCsv">
-                        CSV
-                    </button>
-                    <button class="btn btn-outline-primary" @onclick="ExportarFixtureXlsx">
-                        Excel
-                    </button>
+                <div class="formulario">
+                    <label>Desde<input type="date" @bind="_desde"/></label>
+                    <label>Hasta<input type="date" @bind="_hasta"/></label>
                 </div>
-            </div>
+                <div class="botones">
+                    <button type="button" class="boton boton-principal" disabled="@_ocupado" @onclick="() => Descargar(true)">Descargar Excel</button>
+                    <button type="button" class="boton" disabled="@_ocupado" @onclick="() => Descargar(false)">Descargar CSV</button>
+                </div>
+                <p class="campo-nota" role="status">@_estado</p>
+                @if (_mensajeError != "") { <p class="error" role="alert">@_mensajeError</p> }
+            }
         </div>
-    }
-
-    @if (!string.IsNullOrEmpty(_mensaje))
-    {
-        <div class="alert alert-info mt-3">@_mensaje</div>
-    }
+    </div>
+</section>
 
 @code {
+    private bool _auditoria;
+    private bool _ocupado;
     private DateTime? _desde;
     private DateTime? _hasta;
-    private string _mensaje = string.Empty;
+    private string _estado = "";
+    private string _mensajeError = "";
 
-    private bool _tieneAcceso => LogicaSesion.EsUsuarioSync("Administrador") || LogicaSesion.EsUsuarioSync("Periodista");
+    private bool TieneAcceso => LogicaSesion.EsUsuarioSync("Administrador") || LogicaSesion.EsUsuarioSync("Periodista");
 
-    private (DateTime desde, DateTime hasta) ParseFechasOrThrow()
+    protected override void OnInitialized() => Elegir(false);
+
+    // Propone un rango que trae datos: el torneo entero, o el último mes de auditoría.
+    private void Elegir(bool auditoria)
     {
-        if (!_desde.HasValue)
-            throw new ArgumentException("Fecha 'Desde' inválida.");
-        if (!_hasta.HasValue)
-            throw new ArgumentException("Fecha 'Hasta' inválida.");
-
-        var desde = _desde.Value.Date;
-        var hasta = _hasta.Value.Date.AddDays(1).AddTicks(-1);
-        return (desde, hasta);
+        _auditoria = auditoria;
+        _estado = _mensajeError = "";
+        var fechas = auditoria ? [DateTime.Today.AddMonths(-1), DateTime.Today] : ServicioPartido.ObtenerPartidos().Select(p => p.Fecha.Date).ToList();
+        (_desde, _hasta) = fechas.Count == 0 ? ((DateTime?)null, (DateTime?)null) : (fechas.Min(), fechas.Max());
     }
 
-    private async Task ExportarLogsCsv()
+    private async Task Descargar(bool excel)
     {
+        if (_ocupado) return;
+        _ocupado = true;
+        _mensajeError = "";
+        _estado = _auditoria ? "Preparando el archivo… Con muchos registros puede tardar medio minuto." : "Preparando el archivo…";
+        StateHasChanged();
+        await Task.Yield();
         try
         {
-            var (desde, hasta) = ParseFechasOrThrow();
-            var bytes = ControladorExportacion.ExportarLogsCsv(desde, hasta);
-            var base64 = Convert.ToBase64String(bytes);
-            await JSRuntime.InvokeVoidAsync("downloadFileFromBase64", $"logs_{desde:yyyyMMdd}_{hasta:yyyyMMdd}.csv", "text/csv", base64);
+            if (_desde is not { } desde || _hasta is not { } hasta) throw new ArgumentException("Elegí las dos fechas.");
+            if (desde > hasta) throw new ArgumentException("La fecha de inicio no puede ser posterior a la de fin.");
+            hasta = hasta.Date.AddDays(1).AddTicks(-1);
+            var bytes = (_auditoria, excel) switch
+            {
+                (true, true) => ControladorExportacion.ExportarLogsXlsx(desde, hasta),
+                (true, false) => ControladorExportacion.ExportarLogsCsv(desde, hasta),
+                (false, true) => ControladorExportacion.ExportarFixtureXlsx(desde, hasta),
+                _ => ControladorExportacion.ExportarFixtureCsv(desde, hasta)
+            };
+            var nombre = $"{(_auditoria ? "logs" : "fixture")}_{desde:yyyyMMdd}_{hasta:yyyyMMdd}.{(excel ? "xlsx" : "csv")}";
+            var tipo = excel ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv";
+            await JSRuntime.InvokeVoidAsync("downloadFileFromBase64", nombre, tipo, Convert.ToBase64String(bytes));
+            _estado = $"Se descargó {nombre}.";
         }
         catch (Exception ex)
         {
-            _mensaje = ex.Message;
+            _estado = "";
+            _mensajeError = ex.Message;
         }
-    }
-
-    private async Task ExportarLogsXlsx()
-    {
-        try
+        finally
         {
-            var (desde, hasta) = ParseFechasOrThrow();
-            var bytes = ControladorExportacion.ExportarLogsXlsx(desde, hasta);
-            var base64 = Convert.ToBase64String(bytes);
-            await JSRuntime.InvokeVoidAsync("downloadFileFromBase64", $"logs_{desde:yyyyMMdd}_{hasta:yyyyMMdd}.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", base64);
-        }
-        catch (Exception ex)
-        {
-            _mensaje = ex.Message;
-        }
-    }
-
-    private async Task ExportarFixtureCsv()
-    {
-        try
-        {
-            var (desde, hasta) = ParseFechasOrThrow();
-            var bytes = ControladorExportacion.ExportarFixtureCsv(desde, hasta);
-            var base64 = Convert.ToBase64String(bytes);
-            await JSRuntime.InvokeVoidAsync("downloadFileFromBase64", $"fixture_{desde:yyyyMMdd}_{hasta:yyyyMMdd}.csv", "text/csv", base64);
-        }
-        catch (Exception ex)
-        {
-            _mensaje = ex.Message;
-        }
-    }
-
-    private async Task ExportarFixtureXlsx()
-    {
-        try
-        {
-            var (desde, hasta) = ParseFechasOrThrow();
-            var bytes = ControladorExportacion.ExportarFixtureXlsx(desde, hasta);
-            var base64 = Convert.ToBase64String(bytes);
-            await JSRuntime.InvokeVoidAsync("downloadFileFromBase64", $"fixture_{desde:yyyyMMdd}_{hasta:yyyyMMdd}.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", base64);
-        }
-        catch (Exception ex)
-        {
-            _mensaje = ex.Message;
+            _ocupado = false;
         }
     }
 }

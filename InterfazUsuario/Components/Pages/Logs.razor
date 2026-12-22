@@ -1,30 +1,112 @@
 @page "/logs"
-@using Servicio
+@using System.Globalization
+@using System.Text.RegularExpressions
 @using Servicio.Interfaces
 @inject IServicioLogs ServicioLogs
 
-<PageTitle>Logs</PageTitle>
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Logs del Sistema</h1>
-</div>
-<table class="table">
-    <thead>
-    <tr>
-        <th>Fecha y Hora</th>
-        <th>Usuario</th>
-        <th>Acción</th>
-        <th>Detalles</th>
-    </tr>
-    </thead>
-    <tbody>
-    @foreach(var log in ServicioLogs.ObtenerLogs())
+<PageTitle>Auditoría | WorldCup Planner 2026</PageTitle>
+
+<section class="campo">
+    <div class="campo-dentro campo-bajo">
+        <h1 class="campo-titulo campo-titulo-frase" tabindex="-1">Auditoría</h1>
+        <div class="campo-lado"><p class="campo-frase" role="status">@Estado</p></div>
+    </div>
+</section>
+
+<section class="plata">
+    <div class="filtros">
+        <label>Fecha<input type="date" @bind="_fecha" @bind:after="Reiniciar"/></label>
+        <label>Acción
+            <select @bind="_accion" @bind:after="Reiniciar">
+                <option value="">Todas</option>
+                @foreach (var a in _acciones) { <option value="@a">@Legible(a)</option> }
+            </select>
+        </label>
+        <label>Usuario
+            <select @bind="_usuario" @bind:after="Reiniciar">
+                <option value="">Todos</option>
+                @foreach (var u in _usuarios) { <option value="@u">@Quien(u)</option> }
+            </select>
+        </label>
+    </div>
+    @foreach (var dia in _filtradas.Take(_mostradas).GroupBy(e => e.Cuando.Date))
     {
-        <tr>
-            <td>@log.DisplayTimestamp</td>
-            <td>@log.Usuario</td>
-            <td>@log.Accion</td>
-            <td>@log.Detalles</td>
-        </tr>
+        <section class="dia" @key="dia.Key">
+            <h2>@dia.Key.ToString("dddd", Es) <span>@dia.Key.ToString("d 'de' MMMM", Es)</span></h2>
+            <ul class="filas filas-registro">
+                @foreach (var e in dia)
+                {
+                    <li class="fila" @key="e.Id">
+                        <small>@e.Cuando.ToString("HH:mm:ss")</small>
+                        <b>@Legible(e.Accion)</b>
+                        @if (e.Detalles.Length > 200)
+                        {
+                            <details><summary>@e.Detalles[..120]…</summary>@e.Detalles</details>
+                        }
+                        else
+                        {
+                            <span>@e.Detalles</span>
+                        }
+                        <small>@Quien(e.Usuario)</small>
+                    </li>
+                }
+            </ul>
+        </section>
     }
-    </tbody>
-</table>
+    @if (_filtradas.Count > _mostradas)
+    {
+        <div class="botones mas"><button type="button" class="boton" @onclick="() => _mostradas += Tanda">Ver más</button></div>
+    }
+</section>
+
+@code {
+    private record Entrada(int Id, DateTime Cuando, string Usuario, string Accion, string Detalles);
+
+    private const int Tanda = 100;
+    private static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-UY");
+
+    private List<Entrada> _todas = [];
+    private List<Entrada> _filtradas = [];
+    private List<string> _acciones = [];
+    private List<string> _usuarios = [];
+    private int _mostradas = Tanda;
+    private DateOnly? _fecha;
+    private string _accion = "";
+    private string _usuario = "";
+
+    private string Estado => _filtradas.Count switch
+    {
+        0 when _todas.Count > 0 => "Nada coincide con esos filtros.",
+        0 => "Todavía no hay acciones registradas.",
+        1 => "1 acción registrada.",
+        var n => $"{n.ToString("N0", Es)} acciones, de la más nueva a la más vieja."
+    };
+
+    protected override void OnInitialized()
+    {
+        _todas = ServicioLogs.ObtenerLogs()
+            .Select(l => new Entrada(l.Id, DateTime.Parse(l.Timestamp, CultureInfo.InvariantCulture).ToLocalTime(), l.Usuario, l.Accion, l.Detalles))
+            .OrderByDescending(e => e.Id).ToList();
+        _acciones = _todas.Select(e => e.Accion).Distinct().OrderBy(Legible).ToList();
+        _usuarios = _todas.Select(e => e.Usuario).Distinct().Order().ToList();
+        Reiniciar();
+    }
+
+    private void Reiniciar()
+    {
+        _mostradas = Tanda;
+        _filtradas = _todas.Where(e => (_fecha is null || DateOnly.FromDateTime(e.Cuando) == _fecha)
+                                       && (_accion == "" || e.Accion == _accion)
+                                       && (_usuario == "" || e.Usuario == _usuario)).ToList();
+    }
+
+    private static string Quien(string usuario) => usuario == "system" ? "Sistema" : usuario;
+
+    // "CalculoCambioRanking" se lee "Cálculo cambio ranking".
+    private static string Legible(string accion)
+    {
+        var texto = Regex.Replace(accion, "(?<=[a-z])(?=[A-Z])", " ").Replace(":", ": ").ToLowerInvariant()
+            .Replace("calculo", "cálculo").Replace("contrasena", "contraseña").Replace("leidas", "leídas").Replace("automaticamente", "automáticamente");
+        return texto == "" ? "" : char.ToUpperInvariant(texto[0]) + texto[1..];
+    }
+}

@@ -5,7 +5,6 @@
 @inject NavigationManager Nav
 @implements IDisposable
 
-@* shortcut: lo usan Login, Home y Fixture; pasa a ser el layout de toda la app cuando se migren las demás pantallas y se retire Bootstrap *@
 <div class="wp">
     <a class="wp-saltar" href="@(Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0])#contenido">Ir al contenido</a>
     <header class="wp-nav">
@@ -59,7 +58,6 @@
         LogicaSesion.SesionCambiada += OnSesionCambiada;
     }
 
-    // Mismas reglas de visibilidad que NavMenu.
     private void ArmarMenu()
     {
         var esAdmin = LogicaSesion.EsUsuarioSync("Administrador");
@@ -72,8 +70,8 @@
 
         if (esPeriodista) _secundarias.Add(("Notificaciones", "notificaciones"));
         if (esAdmin) _secundarias.Add(("Usuarios", "usuarios"));
-        if (!esPeriodista) _secundarias.AddRange([("Importar datos", "importar"), ("Logs de auditoría", "logs")]);
-        if (esAdmin) _secundarias.Add(("Exportación", "exportacion"));
+        if (!esPeriodista) _secundarias.AddRange([("Importar equipos", "importar"), ("Auditoría", "logs")]);
+        if (esAdmin) _secundarias.Add(("Exportar", "exportacion"));
         if (LogicaSesion.EsUsuarioSync("Editor") && !esAdmin) _secundarias.Add(("Mi cuenta", "mi-cuenta"));
     }
 

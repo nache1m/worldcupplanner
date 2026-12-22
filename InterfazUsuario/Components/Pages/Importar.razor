@@ -1,71 +1,139 @@
-﻿@page "/importar"
+@page "/importar"
 @using Servicio
-@inject ServicioEquipo ServicioEquipo 
+@inject ServicioEquipo ServicioEquipo
+@inject ServicioPartido ServicioPartido
 
-<PageTitle>Importar</PageTitle>
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Importar datos</h1>
-</div>
-<div class="card p-3 col-md-6">
-    <p>Seleccione un archivo (.csv o .txt) para importar Equipos o Estadios.</p>
-    
-    <div class="mb-3">
-        <label class="form-label">Archivo a importar:</label>
-        <InputFile OnChange="CargarArchivo" class="form-control" accept=".csv" />
+<PageTitle>Importar equipos | WorldCup Planner 2026</PageTitle>
+
+<section class="campo @(_ensayo is null ? "campo-entero" : "")">
+    <div class="campo-dentro">
+        <h1 class="campo-titulo campo-titulo-frase" tabindex="-1" @ref="_titulo">Importar equipos</h1>
+        <div class="campo-lado">
+            @if (_sorteado)
+            {
+                <p class="campo-frase">El torneo ya se sorteó. Para importar equipos, primero eliminá el <a href="fixture">fixture</a>.</p>
+            }
+            else if (_importados is { } n)
+            {
+                <p class="campo-frase" role="status">@(n == 1 ? "Se importó 1 equipo." : $"Se importaron {n} equipos.")</p>
+                <div class="botones"><a class="boton boton-principal" href="equipos">Ver equipos</a></div>
+            }
+            else if (_ensayo is not null)
+            {
+                <p class="campo-frase" role="status">@Resumen</p>
+                <div class="botones">
+                    @if (_ensayo.Equipos.Count > 0)
+                    {
+                        <button type="button" class="boton boton-principal" @onclick="Confirmar">@(_actuales == 0 ? "Importar" : $"Reemplazar {(_actuales == 1 ? "el actual" : $"los {_actuales} actuales")}")</button>
+                    }
+                    <button type="button" class="boton" @onclick="Descartar">Elegir otro archivo</button>
+                </div>
+            }
+            else
+            {
+                <p class="campo-frase">Primero ves qué trae el archivo. Nada cambia hasta que confirmes.</p>
+                <div class="formulario formulario-corto">
+                    <label>Archivo CSV<InputFile accept=".csv,.txt" OnChange="Leer"/></label>
+                </div>
+                <div class="campo-nota">
+                    <p>La primera línea lleva los nombres de las columnas, separados por comas. El ranking va de 300 a 2500.</p>
+                    <pre class="muestra">Nombre,Confederacion,RankingFIFA
+Uruguay,CONMEBOL,1700
+Japón,AFC,1650</pre>
+                </div>
+            }
+            @if (_mensajeError != "") { <p class="error" role="alert">@_mensajeError</p> }
+        </div>
     </div>
+</section>
 
-    @if (_cargando)
-    {
-        <p class="text-info">Procesando archivo...</p>
-    }
-    
-    @if (!string.IsNullOrEmpty(_mensajeExito))
-    {
-        <div class="alert alert-success">@_mensajeExito</div>
-    }
-    
-    @if (!string.IsNullOrEmpty(_mensajeError))
-    {
-        <div class="alert alert-error">@_mensajeError</div>
-    }
-    
-</div>
+@if (_ensayo is not null && _importados is null)
+{
+    <section class="plata">
+        @if (_ensayo.Rechazos.Count > 0)
+        {
+            <section class="dia">
+                <h2><span>No se importan</span></h2>
+                <ul class="filas">
+                    @foreach (var r in _ensayo.Rechazos) { <li class="fila"><span>@r</span></li> }
+                </ul>
+            </section>
+        }
+        @if (_ensayo.Equipos.Count > 0)
+        {
+            <section class="dia">
+                <h2><span>Se importan</span></h2>
+                <ul class="plantel">
+                    @foreach (var e in _ensayo.Equipos.OrderBy(e => e.Confederacion).ThenByDescending(e => e.RankingFifa))
+                    {
+                        <li class="@e.Confederacion.ToString().ToLowerInvariant()"><div class="lugar"><b>@e.Nombre</b><small><span class="solo-lector">@e.Confederacion, ranking FIFA </span>@e.RankingFifa</small></div></li>
+                    }
+                </ul>
+            </section>
+        }
+    </section>
+}
 
 @code {
-    private bool _cargando = false;
-    private string _mensajeExito = "";
+    private EnsayoImportacion? _ensayo;
+    private string[] _lineas = [];
+    private ElementReference _titulo;
+    private int _actuales;
+    private int? _importados;
+    private bool _sorteado;
     private string _mensajeError = "";
 
-    private async Task CargarArchivo(InputFileChangeEventArgs e)
+    private string Resumen
+    {
+        get
+        {
+            var (si, no) = (_ensayo!.Equipos.Count, _ensayo.Rechazos.Count);
+            var texto = si switch { 0 => "Ninguna línea del archivo sirve.", 1 => "Hay 1 equipo para importar.", _ => $"Hay {si} equipos para importar." };
+            if (si > 0 && no > 0) texto += no == 1 ? " 1 línea tiene un error." : $" {no} líneas tienen errores.";
+            if (si > 0 && _actuales > 0) texto += " Los equipos actuales y sus banderas se borran.";
+            return texto;
+        }
+    }
+
+    protected override void OnInitialized() => _sorteado = ServicioPartido.ObtenerPartidos().Any();
+
+    private async Task Leer(InputFileChangeEventArgs e)
+    {
+        _mensajeError = "";
+        try
+        {
+            using var lector = new StreamReader(e.File.OpenReadStream());
+            _lineas = (await lector.ReadToEndAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            _ensayo = EnsayoImportacion.Probar(_lineas);
+            _actuales = ServicioEquipo.ObtenerEquipos().Count();
+            await _titulo.FocusAsync();
+        }
+        catch (Exception ex)
+        {
+            _mensajeError = ex is InvalidOperationException ? ex.Message : "No se pudo leer el archivo. Tiene que pesar menos de 500 KB.";
+        }
+    }
+
+    private void Descartar()
+    {
+        _ensayo = null;
+        _mensajeError = "";
+    }
+
+    private void Confirmar()
     {
         try
         {
-            _cargando = true;
-            
+            // La base rechaza borrar equipos con partidos, y ese intento deja inutilizable el DbContext de la sesión.
+            _sorteado = ServicioPartido.ObtenerPartidos().Any();
+            if (_sorteado) return;
             ServicioEquipo.EliminarTodosLosEquipos();
-            
-            var archivo = e.File;
-        
-            using var stream = archivo.OpenReadStream();
-            using var reader = new StreamReader(stream);
-
-            var contenido = await reader.ReadToEndAsync();
-
-            var lineas = contenido
-                .Split('\n', StringSplitOptions.RemoveEmptyEntries);
-
-            ServicioEquipo.ImportarEquiposExtensibilidad(lineas);
-        
-            await Task.Delay(1000);
-
-            _mensajeExito = $"Archivo '{archivo.Name}' importado con éxito.";
-            _cargando = false;
+            ServicioEquipo.ImportarEquiposExtensibilidad(_lineas);
+            _importados = ServicioEquipo.ObtenerEquipos().Count();
         }
         catch (Exception ex)
         {
             _mensajeError = ex.Message;
-            _cargando = false;
         }
-
     }
 }

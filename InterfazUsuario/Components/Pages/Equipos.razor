@@ -2,321 +2,308 @@
 @using Dominio
 @using Dtos
 @using Servicio
-@using Microsoft.AspNetCore.Components.Forms
-@using InterfazUsuario
 @inject ServicioEquipo ServicioEquipo
+@inject ServicioPartido ServicioPartido
 @inject InterfazUsuario.Data.LogicaSesion LogicaSesion
 
-<PageTitle>Equipos</PageTitle>
+<PageTitle>Equipos | WorldCup Planner 2026</PageTitle>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1>Gestión de Equipos</h1>
-        @if (!EsPeriodista())
-        {
-            <div class="d-flex gap-2">
-                <button class="btn btn-primary" @onclick="AbrirModalCrear">Crear equipo</button>
-                <button class="btn btn-primary" @onclick="AbrirModalCompletar">Completar hasta 48</button>
-                <button class="btn btn-outline-danger" @onclick="EliminarTodos">Eliminar todos</button>
-            </div>
-        }
-    </div>
-
-    @if (!string.IsNullOrWhiteSpace(_mensajeError))
-    {
-        <div class="alert alert-danger">@_mensajeError</div>
-    }
-
-    @if (!string.IsNullOrWhiteSpace(_mensajeExito))
-    {
-        <div class="alert alert-success">@_mensajeExito</div>
-    }
-
-    <table class="table table-hover">
-        <thead>
-        <tr>
-            <th>Nombre</th>
-            <th>Bandera</th>
-            <th>Confederación</th>
-            <th>Ranking FIFA</th>
-            @if (!EsPeriodista())
+<section class="campo">
+    <div class="campo-dentro campo-bajo">
+        <h1 class="campo-titulo campo-titulo-frase" tabindex="-1">@(_equipos.Count == 1 ? "1 equipo" : $"{_equipos.Count} equipos")</h1>
+        <div class="campo-lado">
+            @if (_panel == Panel.Completar)
             {
-                <th>Acciones</th>
+                <EditForm Model="this" OnSubmit="Completar" class="formulario formulario-corto">
+                    <p class="campo-frase">Se llenan los lugares libres con equipos de prueba.</p>
+                    <label>Semilla<input type="number" required @bind="_semilla"/></label>
+                    <div class="botones">
+                        <button class="boton boton-principal">Completar hasta 48</button>
+                        <button type="button" class="boton" @onclick="Cerrar">Cancelar</button>
+                    </div>
+                    @MensajeError
+                </EditForm>
             }
-        </tr>
-        </thead>
-        <tbody>
-        @foreach (var eq in ServicioEquipo.ObtenerEquipos())
-        {
-            <tr>
-                <td>@eq.Nombre</td>
-                <td>
-                    @if (!string.IsNullOrWhiteSpace(eq.Bandera))
-                    {
-                        <img src="@eq.Bandera" alt="Bandera" style="height:24px;width:36px;object-fit:cover;border:1px solid #ddd;" />
-                    }
-                </td>
-                <td>@eq.Confederacion</td>
-                <td>@eq.RankingFifa</td>
-                @if (!EsPeriodista())
-                {
-                    <td>
-                        <button class="btn btn-sm btn-primary me-2" @onclick="() => EditarEquipo(eq)">Editar</button>
-                        <button class="btn btn-sm btn-outline-danger" @onclick="() => EliminarEquipo(eq.Nombre)">Eliminar
-                        </button>
-                    </td>
-                }
-            </tr>
-        }
-        </tbody>
-    </table>
-
-@if (_mostrarModalCrear)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">@(_editando ? "Editar equipo" : "Crear equipo")</h5>
-                    <button type="button" class="btn-close" @onclick="CerrarModal"></button>
-                </div>
-                <div class="modal-body">
-                    @if (!string.IsNullOrWhiteSpace(_mensajeErrorModalCrear))
-                    {
-                        <div class="alert alert-danger">@_mensajeErrorModalCrear</div>
-                    }
-                    <label class="form-label mb-1">Nombre</label>
-                    <input class="form-control mb-2" @bind="_nombre" maxlength="60" />
-                    <label class="form-label mb-1">Confederación</label>
-                    <select class="form-control mb-2" @bind="_confederacion">
-                        <option value="">Seleccione una confederación</option>
-                        @foreach (var confederacion in Enum.GetValues<Confederacion>())
-                        {
-                            <option value="@confederacion">@confederacion</option>
-                        }
-                    </select>
-                    <label class="form-label mb-1">Ranking FIFA</label>
-                    <input class="form-control mb-2" type="number" @bind="_rankingFifa"/>
-
-                    <label class="form-label mb-1">Bandera (opcional)</label>
-                    <InputFile OnChange="OnInputFileChange" accept="image/*" />
-                    @if (!string.IsNullOrWhiteSpace(_banderaPreview))
-                    {
-                        <div class="mt-2">
-                            <img src="@_banderaPreview" alt="Preview" style="height:48px;width:72px;object-fit:cover;border:1px solid #ddd;" />
-                            <button class="btn btn-sm btn-link text-danger" @onclick="RemoverBandera">Remover</button>
-                        </div>
-                    }
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="CerrarModal">Cancelar</button>
-                    <button class="btn btn-primary"
-                            @onclick="GuardarEquipo">@(_editando ? "Guardar cambios" : "Crear equipo")</button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
-
-@if (_mostrarModalCompletar)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Completar equipos</h5>
-                    <button type="button" class="btn-close" @onclick="CerrarModalCompletar"></button>
-                </div>
-                <div class="modal-body">
-                    @if (!string.IsNullOrWhiteSpace(_mensajeErrorModalCompletar))
-                    {
-                        <div class="alert alert-danger">@_mensajeErrorModalCompletar</div>
-                    }
-                    <label class="form-label mb-1">Semilla</label>
-                    <input class="form-control" type="number" @bind="_semillaCompletar"/>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="CerrarModalCompletar">Cancelar</button>
-                    <button class="btn btn-primary" @onclick="GenerarEquipos">Completar hasta 48</button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
-
-@code {
-    private string _nombre = "";
-    private Confederacion? _confederacion;
-    private int? _rankingFifa;
-    private bool _editando = false;
-    private bool _mostrarModalCrear = false;
-    private bool _mostrarModalCompletar = false;
-    private string _nombreOriginal = "";
-    private string _mensajeError = "";
-    private string _mensajeExito = "";
-    private string _mensajeErrorModalCrear = "";
-    private string _mensajeErrorModalCompletar = "";
-    private int? _semillaCompletar;
-
-    private bool EsPeriodista() => LogicaSesion.EsUsuarioExclusivoSync("Periodista");
-
-    private string? _banderaBase64;
-    private string? _banderaPreview;
-
-    private void GenerarEquipos()
-    {
-        try
-        {
-            if (!_semillaCompletar.HasValue)
-                throw new ArgumentException("La semilla es obligatoria.");
-
-            ServicioEquipo.GenerarEquiposAutomaticamente(_semillaCompletar.Value);
-            _mensajeExito = "Equipos completados correctamente.";
-            _mensajeError = "";
-            CancelarEdicion();
-            _mostrarModalCompletar = false;
-        }
-        catch (Exception ex)
-        {
-            _mensajeErrorModalCompletar = ex.Message;
-            _mensajeExito = "";
-        }
-    }
-
-    private void AbrirModalCrear()
-    {
-        CancelarEdicion();
-        _mostrarModalCrear = true;
-        _mensajeError = "";
-        _mensajeExito = "";
-        _mensajeErrorModalCrear = "";
-    }
-
-    private void AbrirModalCompletar()
-    {
-        _mostrarModalCompletar = true;
-        _mensajeError = "";
-        _mensajeExito = "";
-        _mensajeErrorModalCompletar = "";
-    }
-
-    private async System.Threading.Tasks.Task GuardarEquipo()
-    {
-        try
-        {
-            if (!_confederacion.HasValue)
-                throw new ArgumentException("La confederación es obligatoria.");
-
-            if (!_rankingFifa.HasValue)
-                throw new ArgumentException("El ranking FIFA es obligatorio.");
-
-            var equipoDto = new EquipoDto(_nombre, _confederacion.Value, _rankingFifa.Value, _banderaBase64);
-
-            if (_editando)
+            else if (_panel == Panel.EliminarTodos)
             {
-                ServicioEquipo.ActualizarEquipo(_nombreOriginal, equipoDto);
-                _mensajeExito = "Equipo actualizado correctamente.";
+                <p class="campo-frase">Se borran los @_equipos.Count equipos, con sus banderas. No se puede deshacer.</p>
+                <div class="botones">
+                    <button type="button" class="boton boton-principal" @onclick="EliminarTodos">Eliminar todos</button>
+                    <button type="button" class="boton" @onclick="Cerrar">Cancelar</button>
+                </div>
+                @MensajeError
             }
             else
             {
-                ServicioEquipo.AgregarEquipo(equipoDto);
-                _mensajeExito = "Equipo creado correctamente.";
+                <p class="campo-frase" role="status">@Estado</p>
+                @if (_puedeEditar && !_sorteado)
+                {
+                    <div class="botones">
+                        @if (_equipos.Count < 48)
+                        {
+                            <button type="button" class="boton boton-principal" @onclick="() => Abrir(Panel.Completar)">Completar hasta 48</button>
+                        }
+                        else
+                        {
+                            <a class="boton boton-principal" href="fixture">Ir al sorteo</a>
+                        }
+                        @if (_equipos.Count > 0)
+                        {
+                            <button type="button" class="boton" @onclick="() => Abrir(Panel.EliminarTodos)">Eliminar todos</button>
+                        }
+                    </div>
+                }
             }
+        </div>
+    </div>
+</section>
 
-            _mensajeError = "";
-            CancelarEdicion();
-            _mostrarModalCrear = false;
-        }
-        catch (Exception ex)
-        {
-            _mensajeErrorModalCrear = ex.Message;
-            _mensajeExito = "";
-        }
+<section class="plata">
+    @foreach (var (conf, cupo) in Cupos)
+    {
+        var equipos = _equipos.Where(e => e.Confederacion == conf).OrderByDescending(e => e.RankingFifa).ToList();
+        <section class="dia confederacion @conf.ToString().ToLowerInvariant()">
+            <h2>@Region(conf) <span>@conf</span> @equipos.Count de @cupo</h2>
+            <ul class="plantel">
+                @foreach (var (e, i) in equipos.Select((e, i) => (e, i)))
+                {
+                    <li @key="e.Id" class="@(_recientes.Contains(e.Id) ? "reciente" : "")" style="--i:@(_recientes.Count > 1 ? i : 0)">
+                        @if (_puedeEditar)
+                        {
+                            <button type="button" class="lugar" aria-expanded="@Si(_editado == e)" @ref="_botones[e.Id]" @onclick="() => Editar(e)">@Ficha(e)</button>
+                        }
+                        else
+                        {
+                            <div class="lugar">@Ficha(e)</div>
+                        }
+                    </li>
+                    @if (_editado == e) { @Formulario }
+                }
+                @for (var i = equipos.Count; i < cupo; i++)
+                {
+                    var primero = i == equipos.Count;
+                    <li @key="@($"libre{i}")">
+                        @if (_puedeEditar)
+                        {
+                            <button type="button" class="lugar libre" aria-expanded="@Si(primero && _panel == Panel.Crear && _nuevaEn == conf)" @onclick="() => Crear(conf)">Agregar</button>
+                        }
+                        else
+                        {
+                            <div class="lugar libre">Libre</div>
+                        }
+                    </li>
+                    @if (primero && _panel == Panel.Crear && _nuevaEn == conf) { @Formulario }
+                }
+            </ul>
+        </section>
+    }
+</section>
+
+@code {
+    private enum Panel { Ninguno, Crear, Editar, Completar, EliminarTodos }
+
+    // Mismos cupos que ServicioEquipo, que los tiene privados.
+    private static readonly (Confederacion, int)[] Cupos =
+    [
+        (Confederacion.UEFA, 16), (Confederacion.CAF, 9), (Confederacion.AFC, 8),
+        (Confederacion.CONMEBOL, 7), (Confederacion.CONCACAF, 7), (Confederacion.OFC, 1)
+    ];
+
+    private List<Equipo> _equipos = [];
+    private HashSet<int> _recientes = [];
+    private readonly Dictionary<int, ElementReference> _botones = [];
+    private bool _puedeEditar;
+    private bool _sorteado;
+
+    private Panel _panel;
+    private Equipo? _editado;
+    private Confederacion _nuevaEn;
+    private int? _enfocar;
+    private string _mensajeError = "";
+
+    private int? _semilla;
+    private string _nombre = "";
+    private Confederacion _confederacion;
+    private int? _ranking;
+    private string? _bandera;
+
+    private RenderFragment MensajeError => @<text>@if (_mensajeError != "") { <p class="error" role="alert">@_mensajeError</p> }</text>;
+
+    private static RenderFragment Ficha(Equipo e) => @<text>
+        @if (!string.IsNullOrWhiteSpace(e.Bandera)) { <img src="@e.Bandera" alt=""> }
+        <b>@e.Nombre</b>
+        <small><span class="solo-lector">Ranking FIFA </span>@e.RankingFifa</small>
+    </text>;
+
+    private RenderFragment Formulario => @<li class="plantel-carga" @key="@("formulario")">
+        <form class="formulario carga" @onsubmit="Guardar">
+            <label>Nombre<input type="text" required maxlength="60" @bind="_nombre"/></label>
+            <label>Confederación
+                <select @bind="_confederacion">
+                    @foreach (var (c, _) in Cupos) { <option value="@c">@c</option> }
+                </select>
+            </label>
+            <label>Ranking FIFA, de 300 a 2500<input type="number" required min="300" max="2500" @bind="_ranking"/></label>
+            <label>Bandera, opcional<InputFile accept="image/*" OnChange="CargarBandera"/></label>
+            @if (_bandera is not null)
+            {
+                <div class="bandera-previa">
+                    <img src="@_bandera" alt="Bandera elegida">
+                    <button type="button" class="boton" @onclick="() => _bandera = null">Quitar bandera</button>
+                </div>
+            }
+            <div class="botones">
+                <button class="boton boton-principal">Guardar</button>
+                <button type="button" class="boton" @onclick="Cerrar">Cancelar</button>
+                @if (_editado is not null && !_sorteado)
+                {
+                    <button type="button" class="boton boton-aparte" @onclick="Eliminar">Eliminar equipo</button>
+                }
+            </div>
+            @MensajeError
+        </form>
+    </li>;
+
+    private string Estado =>
+        _sorteado && !_puedeEditar ? "El torneo ya se sorteó."
+        : _sorteado ? "El torneo ya se sorteó. Para borrar equipos, primero eliminá el fixture."
+        : _equipos.Count == 48 ? "Están los 48. Ya se puede sortear."
+        : _equipos.Count > 48 ? "El torneo se juega con 48."
+        : _equipos.Count == 47 ? "Falta uno para poder sortear."
+        : $"Faltan {48 - _equipos.Count} para poder sortear.";
+
+    private static string Si(bool valor) => valor ? "true" : "false";
+
+    private static string Region(Confederacion c) => c switch
+    {
+        Confederacion.UEFA => "Europa",
+        Confederacion.CAF => "África",
+        Confederacion.AFC => "Asia",
+        Confederacion.CONMEBOL => "Sudamérica",
+        Confederacion.CONCACAF => "Norte y Centroamérica",
+        _ => "Oceanía"
+    };
+
+    protected override void OnInitialized()
+    {
+        _puedeEditar = !LogicaSesion.EsUsuarioExclusivoSync("Periodista");
+        Cargar();
     }
 
-    private void EditarEquipo(Equipo equipo)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        _nombreOriginal = equipo.Nombre;
+        if (_enfocar is not { } id) return;
+        _enfocar = null;
+        if (_equipos.Any(e => e.Id == id)) await _botones[id].FocusAsync();
+    }
+
+    private void Cargar()
+    {
+        _equipos = ServicioEquipo.ObtenerEquipos().ToList();
+        _sorteado = ServicioPartido.ObtenerPartidos().Any();
+    }
+
+    private void Abrir(Panel panel)
+    {
+        _panel = panel;
+        _editado = null;
+        _mensajeError = "";
+        _recientes = [];
+    }
+
+    private void Cerrar()
+    {
+        _enfocar = _editado?.Id;
+        Abrir(Panel.Ninguno);
+    }
+
+    private void Crear(Confederacion conf)
+    {
+        if (_panel == Panel.Crear && _nuevaEn == conf) { Cerrar(); return; }
+        Abrir(Panel.Crear);
+        _nuevaEn = _confederacion = conf;
+        _nombre = "";
+        _ranking = null;
+        _bandera = null;
+    }
+
+    private void Editar(Equipo equipo)
+    {
+        if (_editado == equipo) { Cerrar(); return; }
+        Abrir(Panel.Editar);
+        _editado = equipo;
         _nombre = equipo.Nombre;
         _confederacion = equipo.Confederacion;
-        _rankingFifa = equipo.RankingFifa;
-        _banderaBase64 = equipo.Bandera;
-        _banderaPreview = equipo.Bandera;
-        _editando = true;
-        _mostrarModalCrear = true;
-        _mensajeError = "";
-        _mensajeExito = "";
-        _mensajeErrorModalCrear = "";
+        _ranking = equipo.RankingFifa;
+        _bandera = equipo.Bandera;
     }
 
-    private void EliminarEquipo(string nombre)
+    // Lo que no estaba antes de la acción entra animado.
+    private void Intentar(Action accion)
     {
         try
         {
-            ServicioEquipo.EliminarEquipo(nombre);
-            _mensajeExito = "Equipo eliminado correctamente.";
-            _mensajeError = "";
-
-            if (_editando && _nombreOriginal.Equals(nombre, StringComparison.OrdinalIgnoreCase))
-                CancelarEdicion();
+            var antes = _equipos.Select(e => e.Id).ToHashSet();
+            accion();
+            Cargar();
+            Cerrar();
+            _recientes = _equipos.Select(e => e.Id).Where(id => !antes.Contains(id)).ToHashSet();
         }
         catch (Exception ex)
         {
             _mensajeError = ex.Message;
-            _mensajeExito = "";
         }
     }
 
-    private void EliminarTodos()
+    private void Guardar() => Intentar(() =>
     {
+        if (!_ranking.HasValue) throw new ArgumentException("El ranking FIFA es obligatorio.");
+        var dto = new EquipoDto(_nombre, _confederacion, _ranking.Value, _bandera);
+        if (_editado is null) ServicioEquipo.AgregarEquipo(dto);
+        else ServicioEquipo.ActualizarEquipo(_editado.Nombre, dto);
+    });
+
+    private void Eliminar() => Intentar(() =>
+    {
+        ExigirSinSorteo();
+        ServicioEquipo.EliminarEquipo(_editado!.Nombre);
+    });
+
+    private void EliminarTodos() => Intentar(() =>
+    {
+        ExigirSinSorteo();
+        ServicioEquipo.EliminarTodosLosEquipos();
+    });
+
+    private void Completar() => Intentar(() =>
+    {
+        if (!_semilla.HasValue) throw new ArgumentException("La semilla es obligatoria.");
+        ServicioEquipo.GenerarEquiposAutomaticamente(_semilla.Value);
+    });
+
+    // La base rechaza borrar un equipo con partidos, y ese intento fallido deja inutilizable el DbContext de la sesión.
+    private void ExigirSinSorteo()
+    {
+        if (ServicioPartido.ObtenerPartidos().Any())
+            throw new InvalidOperationException("El torneo ya se sorteó. Primero eliminá el fixture.");
+    }
+
+    private async Task CargarBandera(InputFileChangeEventArgs e)
+    {
+        var editado = _editado;
         try
         {
-            ServicioEquipo.EliminarTodosLosEquipos();
-            _mensajeExito = "Todos los equipos fueron eliminados.";
             _mensajeError = "";
-            CancelarEdicion();
+            if (!e.File.ContentType.StartsWith("image/")) throw new ArgumentException("Elegí un archivo de imagen.");
+            // El navegador la achica antes de subirla: se muestra a 36 px y viaja con cada listado.
+            // Con una imagen dañada el navegador no contesta nunca, de ahí el límite.
+            var imagen = await e.File.RequestImageFileAsync("image/png", 180, 120).AsTask().WaitAsync(TimeSpan.FromSeconds(8));
+            var bandera = await ImageHelper.ToBase64DataUriAsync(imagen);
+            if (_editado == editado) _bandera = bandera;
         }
         catch (Exception ex)
         {
-            _mensajeError = ex.Message;
-            _mensajeExito = "";
+            if (_editado == editado) _mensajeError = ex is ArgumentException ? ex.Message : "No se pudo leer la imagen. Probá con otra.";
         }
     }
-
-    private void CancelarEdicion()
-    {
-        _nombre = "";
-        _confederacion = null;
-        _rankingFifa = null;
-        _editando = false;
-        _nombreOriginal = "";
-        _banderaBase64 = null;
-        _banderaPreview = null;
-    }
-
-    private void CerrarModal()
-    {
-        CancelarEdicion();
-        _mostrarModalCrear = false;
-        _mensajeErrorModalCrear = "";
-    }
-
-    private void CerrarModalCompletar()
-    {
-        _mostrarModalCompletar = false;
-        _mensajeErrorModalCompletar = "";
-    }
-
-    private async System.Threading.Tasks.Task OnInputFileChange(InputFileChangeEventArgs e)
-    {
-        var file = e.File;
-        _banderaBase64 = await ImageHelper.ToBase64DataUriAsync(file);
-        _banderaPreview = _banderaBase64;
-    }
-
-    private void RemoverBandera()
-    {
-        _banderaBase64 = null;
-        _banderaPreview = null;
-    }
-
 }

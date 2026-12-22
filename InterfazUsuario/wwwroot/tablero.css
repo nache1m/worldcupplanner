@@ -1,6 +1,18 @@
 /* Archivo, de Omnibus-Type, licencia SIL OFL 1.1 */
 @font-face { font-family: Archivo; font-weight: 100 900; font-display: swap; src: url("fonts/archivo-latin.woff2") format("woff2"); }
 
+/* Base */
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, input, select { margin: 0; border-radius: 0; font: inherit; }
+button { cursor: pointer; }
+select { overflow-wrap: normal; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { width: 100%; }
+img, svg { vertical-align: middle; }
+::file-selector-button { font: inherit; }
+[hidden] { display: none !important; }
+
 .wp {
     --celeste: #349bd3; --plata: #d5dde2; --noche: #10264a; --linea: #8497a5;
     --uefa: #0b5fa8; --conmebol: #f7c600; --concacaf: #f08a00; --caf: #23803b; --afc: #9bd02f; --ofc: #c8326e;
@@ -96,13 +108,13 @@
 
 /* Tablas y partidos */
 .grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 40px 48px; padding-top: 16px; }
-.wp .grupo h2 { font-size: 32px; font-weight: 700; letter-spacing: -.02em; margin: 0 0 8px; }
+.wp .grupo h2 { line-height: 1.2; font-size: 32px; font-weight: 700; letter-spacing: -.02em; margin: 0 0 8px; }
 .grupo-tabla { overflow-x: auto; }
 .grupo table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .grupo :is(th, td) { padding: 8px 6px; text-align: right; font-weight: 500; }
 .grupo tr > :first-child { text-align: left; }
 .grupo thead th { font-size: 14px; font-weight: 600; border-bottom: 2px solid var(--noche); }
-.grupo abbr { text-decoration: none; }
+.grupo abbr { text-decoration: none; cursor: help; }
 .grupo tbody th { font-weight: 600; }
 .grupo tbody tr + tr > * { border-top: 1px solid var(--linea); }
 .grupo td:nth-child(2) { font-weight: 700; }
@@ -189,11 +201,105 @@
 .copa-final rect { stroke: #fff; stroke-width: 1.2; }
 .wp .llaves-ayuda { margin-top: 10px; font-size: 14px; font-weight: 500; }
 
+/* Partidos: un renglón por partido, agrupados por día */
+.campo-bajo { min-height: 0; align-items: end; padding: 12px 0 28px; }
+.wp .campo-bajo .campo-titulo { margin: 0; }
+.filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; padding: 16px 0 8px; }
+.filtros label:not(.marca) { display: grid; gap: 4px; flex: 0 1 220px; font-weight: 600; font-size: 15px; }
+.filtros :is(input:not([type=checkbox]), select) { width: 100%; height: 48px; padding: 0 12px; border: 2px solid var(--noche); border-radius: 0; background: #fff; color: var(--noche); font-weight: 500; }
+.wp .marca { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 600; font-size: 15px; cursor: pointer; }
+.wp .marca input { width: 22px; height: 22px; margin: 0; }
+.vacio { display: grid; justify-items: start; gap: 16px; padding: 40px 0; }
+.dia { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 0 24px; padding: 20px 0; border-top: 2px solid var(--noche); }
+.filtros + .dia { margin-top: 12px; }
+.wp .dia h2 { position: sticky; top: 12px; align-self: start; margin: 0; font-size: 16px; font-weight: 600; line-height: 1.2; letter-spacing: 0; }
+.dia h2::first-letter { text-transform: uppercase; }
+.dia h2 span { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.encuentro { display: grid; grid-template-columns: 128px minmax(0, 1fr) 104px minmax(0, 1fr) minmax(0, .8fr) 96px; align-items: center; gap: 0 12px; min-height: 48px; }
+.encuentro + .encuentro { margin-top: 8px; }
+.encuentro-cuando { font-size: 15px; font-weight: 500; line-height: 1.25; }
+.encuentro-cuando b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+.bando { display: flex; align-items: center; min-height: 48px; padding: 4px 14px; font-size: 19px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere; background-color: var(--c); color: var(--t, var(--noche)); }
+.bando.local { justify-content: flex-end; text-align: right; }
+.bando.pierde { background-color: transparent; color: var(--noche); font-weight: 500; box-shadow: inset 0 0 0 2px var(--linea); }
+.marcador { text-align: center; line-height: 1.1; }
+.marcador b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.marcador span { font-weight: 600; }
+.marcador small { display: block; font-size: 13px; font-weight: 500; line-height: 1.15; }
+.encuentro-donde { font-size: 15px; font-weight: 500; line-height: 1.3; }
+.tarjetas { display: flex; flex-wrap: wrap; gap: 0 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wp .tarjetas i { width: 10px; height: 14px; margin-right: 4px; vertical-align: -2px; background: var(--conmebol); }
+.wp .tarjetas i.roja { margin-left: 4px; background: #cf2030; }
+.encuentro > .boton { padding: 0 12px; }
+.wp .boton[aria-expanded=true] { background: var(--noche); color: #fff; }
+.carga { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 12px 0 16px; padding: 20px; background: var(--celeste); }
+.carga > :is(.marca, .botones, .error) { grid-column: 1 / -1; }
+.carga fieldset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.wp .carga legend { grid-column: 1 / -1; float: none; margin: 0 0 6px; padding: 0; font-size: 20px; font-weight: 700; line-height: 1.2; }
+/* Un resultado nuevo: entra el marcador y quien pierde se vacía */
+.reciente .marcador b { animation: marcador 320ms var(--salida) calc(var(--i) * 45ms) backwards; }
+.reciente .pierde { animation: vaciar 450ms var(--salida) calc(var(--i) * 45ms + 120ms) backwards; }
+@keyframes marcador { from { opacity: 0; transform: scale(.7); } }
+@keyframes vaciar { from { background-color: var(--c); color: var(--t, var(--noche)); box-shadow: inset 0 0 0 2px transparent; } }
+
+/* Equipos: los 48 lugares, por confederación */
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dia:first-child { border-top: 0; }
+.plantel { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-auto-flow: dense; gap: 8px; }
+.wp .lugar { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; height: 100%; padding: 8px 12px; border: 0; background: var(--c); color: var(--t, var(--noche)); font-size: 17px; font-weight: 600; line-height: 1.15; text-align: left; }
+.lugar b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.lugar small { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.lugar img { width: 36px; height: 24px; object-fit: cover; }
+.wp button.lugar { cursor: pointer; transition: transform 120ms var(--salida), box-shadow 150ms var(--salida); }
+.wp button.lugar:active { transform: scale(.985); }
+.wp .lugar[aria-expanded=true] { box-shadow: inset 0 0 0 4px var(--noche); }
+.wp .lugar.libre { background: none; color: var(--noche); font-size: 15px; box-shadow: inset 0 0 0 2px var(--linea); }
+.wp .lugar.libre[aria-expanded=true] { box-shadow: inset 0 0 0 4px var(--noche); }
+.plantel-carga { grid-column: 1 / -1; }
+.plantel-carga .carga { margin: 4px 0 12px; }
+.bandera-previa { display: flex; align-items: center; gap: 16px; }
+.bandera-previa img { height: 48px; }
+.wp .boton-aparte { margin-left: auto; }
+.reciente .lugar { animation: llenar 450ms var(--salida) calc(var(--i) * 45ms) backwards; }
+@keyframes llenar { from { background-color: transparent; color: var(--noche); box-shadow: inset 0 0 0 2px var(--linea); } }
+
+/* Estadios: el largo de la barra es la capacidad */
+.estadios { padding: 12px 0; }
+.estadios li { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 0 24px; align-items: center; padding: 10px 0; }
+.estadios li + li { border-top: 1px solid var(--linea); }
+.wp .estadios h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.estadios p { font-size: 15px; font-weight: 500; }
+.capacidad { position: relative; display: flex; align-items: center; min-height: 48px; padding: 0 14px; }
+.capacidad::before { content: ""; position: absolute; inset: 0; width: calc(var(--parte) * 100%); background: var(--celeste); clip-path: polygon(0 0, 100% 0, calc(100% - 48px) 100%, 0 100%); transform-origin: left; animation: crecer 600ms var(--salida) calc(var(--i) * 30ms) backwards; }
+.capacidad b { position: relative; font-size: 22px; font-variant-numeric: tabular-nums; }
+.estadio-nota { grid-column: 1 / -1; max-width: 75ch; margin-top: 4px !important; }
+.formulario .ancho { grid-column: 1 / -1; }
+@keyframes crecer { from { transform: scaleX(0); } }
+
+/* Gestión: usuarios, avisos, auditoría, importar y exportar */
+.campo-entero { flex: 1; }
+.cortable, .fila { overflow-wrap: anywhere; }
+.fila { display: grid; align-items: center; gap: 2px 24px; min-height: 48px; padding: 8px 0; }
+.fila + .fila { border-top: 1px solid var(--linea); }
+.fila b { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.fila small { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.filas-usuarios .fila { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; }
+.dia:has(.filas-usuarios) h2 span { font-size: 21px; }
+.filas-registro .fila { grid-template-columns: 72px minmax(0, .8fr) minmax(0, 1.4fr) minmax(0, .7fr); }
+.filas-avisos .fila { grid-template-columns: 56px minmax(0, 1fr) auto; min-height: 64px; padding: 8px 0 8px 16px; font-size: 18px; }
+.filas-avisos .sin-leer { background: linear-gradient(var(--noche), var(--noche)) left / 6px 100% no-repeat; font-weight: 700; }
+.fila .carga { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px 40px; align-items: start; }
+.fila summary { cursor: pointer; }
+.carga-titulo { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.mas { padding: 20px 0; }
+.muestra { margin: 10px 0 0; padding: 12px 16px; overflow-x: auto; background: var(--noche); color: #fff; font: 500 15px/1.6 ui-monospace, Consolas, monospace; }
+.wp .formulario input[type=file] { padding: 10px 12px; }
+
 /* Entrada e inicio: de 48 equipos a un campeón */
 .entrada { flex: 1; display: flex; flex-direction: column; background: var(--celeste); }
 .entrada .campo-dentro { min-height: 0; align-items: end; padding: 12px 0 20px; }
 .wp .entrada .campo:not(.campo-llaves) .campo-titulo { font-size: clamp(46px, 7.9vw, 122px); line-height: .98; margin: 0; }
-.wp .entrada a.boton { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.wp a.boton { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .roles { display: flex; flex-wrap: wrap; gap: 10px; }
 .wp .roles .boton { flex: 1 1 130px; width: auto; padding: 12px 18px; line-height: 1.25; text-align: left; }
 .wp .roles .boton-principal { flex-basis: 100%; }
@@ -217,6 +323,8 @@
 
 @media (hover: hover) and (pointer: fine) {
     .wp .entrar .boton:hover:not(:disabled) { background: #fff; }
+    .wp button.lugar:hover { transform: translateY(-1px); }
+    .wp button.lugar.libre:hover { box-shadow: inset 0 0 0 2px var(--noche); }
     .cruce button:hover { z-index: 3; }
     .cruce button:hover small { opacity: 1; }
     .wp .boton:hover:not(:disabled) { background: #e3eff6; transform: translateY(-1px); }
@@ -256,6 +364,36 @@
     .creando .cruce { grid-column: min(var(--col), 2); grid-row: var(--fila) / span var(--alto); }
     .creando .ronda:not([data-ronda="0"]) :is(h2, .cruce) { display: none; }
 }
+@media (max-width: 1279px) {
+    .dia { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .wp .dia h2 { position: static; }
+    .dia h2 span { display: inline; font-size: inherit; letter-spacing: 0; }
+}
+@media (max-width: 900px) {
+    /* La hora, el lugar y el botón van arriba; los dos equipos, abajo a todo el ancho */
+    .encuentro { grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr); gap: 6px 4px; }
+    .encuentro + .encuentro { margin-top: 20px; }
+    .encuentro-cuando { grid-area: 1 / 1; }
+    .encuentro-donde { grid-area: 1 / 2 / 2 / 4; padding-right: 100px; }
+    .encuentro > .boton { grid-area: 1 / 3; justify-self: end; }
+    .bando.local { grid-column: 1; }
+    .bando { font-size: 17px; padding: 4px 10px; }
+    .carga { grid-template-columns: minmax(0, 1fr); }
+    .plantel { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .lugar:has(img) { flex-wrap: wrap; gap: 6px 10px; }
+    .lugar:has(img) b { flex-basis: 100%; order: -1; }
+    .estadios li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .wp .boton-aparte { margin-left: 0; }
+    .fila .carga { grid-template-columns: minmax(0, 1fr); }
+    .filas-usuarios .fila { grid-template-columns: minmax(0, 1fr) auto; }
+    .filas-usuarios .fila > :is(b, span, small) { grid-column: 1; }
+    .filas-usuarios .fila > .boton { grid-area: 1 / 2 / 4 / 3; }
+    .filas-registro .fila { grid-template-columns: 72px minmax(0, 1fr); }
+    .filas-avisos .fila { grid-template-columns: minmax(0, 1fr) auto; font-size: 17px; }
+    .filas-avisos .fila > :is(small, span) { grid-column: 1; }
+    .filas-avisos .fila > .boton { grid-area: 1 / 2 / 3 / 3; }
+    .filas-registro .fila > :nth-child(n + 3) { grid-column: 2; }
+}
 @media (max-width: 900px) {
     .wp { --margen: 24px; --resto: 470px; }
     .campo-dentro { grid-template-columns: minmax(0, 1fr); row-gap: 8px; min-height: 0; }
@@ -282,6 +420,10 @@
     .sorteo .botones { flex-wrap: nowrap; gap: 6px; }
     .sorteo .boton { padding: 0 12px; min-height: 44px; font-size: 15px; flex: 1 0 auto; }
     .formulario { grid-template-columns: 1fr; }
+    .filtros label:not(.marca) { flex: 1 1 140px; }
+    .carga { margin-inline: calc(-1 * var(--margen)); padding: 16px var(--margen); }
+    .bando { font-size: 15px; padding: 4px 8px; }
+    .marcador b { font-size: 24px; }
     .campo-lado:not(.sorteo *) .boton, .formulario > .boton { width: 100%; }
     .casilla { font-size: 13px; padding: 2px 4px; line-height: 1; letter-spacing: -.02em; }
     .llaves { --hueco: 28px; }
@@ -306,7 +448,7 @@
     .sorteo .boton { padding: 0 6px; font-size: 14px; letter-spacing: -.02em; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .wp * { transition: none !important; }
+    .wp * { transition: none !important; animation: none !important; }
 }
 
 /* Blazor la muestra solo si se cae la conexión con un error */

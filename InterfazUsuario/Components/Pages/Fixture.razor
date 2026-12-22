@@ -1,5 +1,4 @@
 @page "/fixture"
-@layout InterfazUsuario.Components.Layout.TableroLayout
 
 @using Dtos
 @using Dominio
@@ -510,7 +509,8 @@
 
             var primeraVez = _ultimaRonda < 0;
             var desde = Math.Max(0, _ultimaRonda);
-            await Task.Run(() => ServicioCruces.SimularTorneo(semilla));
+            // Sin Task.Run: el DbContext no admite que otra página lo use a la vez, y el torneo quedaría a medias.
+            ServicioCruces.SimularTorneo(semilla);
             CargarEstadoFixture();
             _ronda = _rondaVista = desde;
             _creando = primeraVez;
