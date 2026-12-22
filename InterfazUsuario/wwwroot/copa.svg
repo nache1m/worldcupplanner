@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-104 -8 208 228">
+  <path d="M-58 12H-92V44L-72 64H-58" fill="none" stroke="#fff" stroke-width="13"/>
+  <path d="M58 12H92V44L72 64H58" fill="none" stroke="#10264a" stroke-width="13"/>
+  <path d="M-60 0H60V70L22 108L10 120V156H34L54 176V216H-54V176L-34 156H-10V120L-22 108L-60 70Z" fill="#fff"/>
+  <path d="M60 0V70L22 108L10 120V156H0V60ZM-54 180H54V216H-54Z" fill="#10264a"/>
+</svg>

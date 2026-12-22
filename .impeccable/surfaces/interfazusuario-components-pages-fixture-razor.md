@@ -26,11 +26,13 @@ related_targets: []
 
 ## Signature interaction and motion
 
-La franja se traza, entrega el color de la confederación a la casilla y se retira. La misma franja une los cruces y lleva al ganador a la ronda siguiente. Con movimiento reducido, la casilla se completa sin trazo.
+La franja se traza, entrega el color de la confederación a la casilla y se retira. En las llaves, la pelota presenta los cruces y lleva a cada ganador; la franja vuelve con el camino del campeón. Con movimiento reducido se ve directamente el resultado.
 
 ## Llaves
 
-Escritorio (desde 1280 px): cuadro completo en espejo, final al centro. Debajo, dos rondas por vez. Al avanzar aparecen los resultados, quien pierde queda en contorno y la franja lleva al ganador a su lugar. Con el campeón, su camino queda en blanco y en escritorio sube hasta su nombre.
+Escritorio (desde 1280 px): cuadro completo en espejo, final al centro. Debajo, dos rondas por vez. Al avanzar aparecen los resultados, quien pierde queda en contorno y una pelota lleva al ganador a su lugar.
+
+Creación (unos 7 s, se puede saltar): el tablero se vuelve cancha y cada pase presenta un partido. En pantallas angostas los 16 cruces entran a la vista en dos columnas y después van a su lugar. Final: los dos colores chocan a pantalla completa, se cuentan los goles y el del campeón tapa al rival. Los 32 equipos arman la copa pieza por pieza, cae papel picado y la copa queda junto al nombre. Es un trofeo propio, geométrico: no imita al de la FIFA. Con el campeón, su camino queda en blanco y en escritorio sube hasta su nombre.
 
 El celeste es `#349bd3` (antes `#5bb8e8`, el del boceto): blanco a 3,10:1 para texto grande y azul noche a 4,85:1.
 

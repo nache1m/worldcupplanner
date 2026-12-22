@@ -72,7 +72,7 @@
         else
         {
             <div class="campo-texto">
-                <h1 class="campo-titulo campo-titulo-frase" style="--n:@Titulo.Length" tabindex="-1" @ref="_titulo">@Titulo</h1>
+                <h1 class="campo-titulo campo-titulo-frase" style="--n:@(Titulo.Length + (HayCampeon ? 2 : 0))" tabindex="-1" @ref="_titulo">@Titulo@if (HayCampeon) {<img class="copa" src="copa.svg" alt="">}</h1>
                 @if (_parametros is not null && !EnLlaves)
                 {
                     <p class="campo-nota">Semilla @_parametros.SemillaFixture, motor @_parametros.MotorSimulacion.ToLower(). Empieza el @_parametros.FechaInicioTorneo.ToString("dd/MM/yyyy"), con hasta @_parametros.MaxPartidosPorDia partidos por día y @_parametros.SeparacionEntreFechas días entre jornadas.</p>
@@ -151,9 +151,9 @@
             {
                 <button type="button" aria-pressed="@Si(_tabActiva == "segunda")" @onclick='() => VerSolapa("segunda")'>Llaves</button>
             }
-            @if (EnLlaves && _ronda > 0)
+            @if (EnLlaves)
             {
-                <button type="button" class="solapas-accion" @onclick="() => IrARonda(0)">Ver las llaves de nuevo</button>
+                <button type="button" class="solapas-accion" disabled="@_creando" @onclick="VerLlaves">Ver las llaves de nuevo</button>
             }
             @if (_tabActiva == "sorteo" && hayFixtureCompleto)
             {
@@ -226,7 +226,7 @@
     }
     else if (_ultimaRonda >= 0)
     {
-        <Llaves Rondas="_rondas" Ronda="_ronda" Ultima="_ultimaRonda" Llego="LlegoRonda"/>
+        <Llaves @key="_vezLlaves" Crear="_creando" Rondas="_rondas" Ronda="_ronda" Ultima="_ultimaRonda" Llego="LlegoRonda"/>
     }
 </section>
 
@@ -242,6 +242,8 @@
     private int _ultimaRonda = -1;
     private int _ronda;
     private int _rondaVista;
+    private bool _creando;
+    private int _vezLlaves;
     private ElementReference _titulo;
     private bool _simulandoTorneo;
     private string _mensajeError = "";
@@ -320,8 +322,10 @@
 
     private bool EnLlaves => _tabActiva == "segunda" && _ultimaRonda >= 0;
 
+    private bool HayCampeon => _ultimaRonda >= 0 && _rondaVista == RondasLlaves.Campeon;
+
     private string Titulo =>
-        _ultimaRonda >= 0 && _rondaVista == RondasLlaves.Campeon ? _rondas[RondasLlaves.Final][0]!.Vencedor!.Nombre
+        HayCampeon ? _rondas[RondasLlaves.Final][0]!.Vencedor!.Nombre
         : EnLlaves ? Llaves.Nombres[_rondaVista]
         : hayFixtureCompleto ? "Los 12 grupos" : "Fixture incompleto";
 
@@ -366,7 +370,17 @@
     {
         _rondaVista = ronda;
         // El botón de avanzar desaparece en la última: el teclado sigue en el título.
-        _enfocarTitulo = ronda == _ultimaRonda;
+        _enfocarTitulo = ronda == _ultimaRonda || (_creando && _ronda == 0);
+        _creando = false;
+    }
+
+    // Con otra clave el componente se monta de nuevo y repite la creación.
+    private void VerLlaves()
+    {
+        IrARonda(0);
+        _rondaVista = 0;
+        _creando = true;
+        _vezLlaves++;
     }
 
     private string ProximoPaso =>
@@ -381,6 +395,7 @@
     {
         _tabActiva = solapa;
         _rondaVista = _ronda; // Al salir se corta la animación en curso.
+        _creando = false;
     }
 
     private void AbrirPanel(Panel panel)
@@ -466,8 +481,10 @@
     {
         try
         {
+            var primeraVez = _ultimaRonda < 0;
             ServicioCruces.GenerarCruces(semilla);
             CargarEstadoFixture();
+            _creando = primeraVez;
             AbrirPanel(Panel.Ninguno);
             // Si las llaves ya están a la vista, avanzan animadas; si no, aparecen en la ronda nueva.
             _ronda = _ultimaRonda;
@@ -491,10 +508,12 @@
             StateHasChanged();
             await Task.Yield();
 
+            var primeraVez = _ultimaRonda < 0;
             var desde = Math.Max(0, _ultimaRonda);
             await Task.Run(() => ServicioCruces.SimularTorneo(semilla));
             CargarEstadoFixture();
             _ronda = _rondaVista = desde;
+            _creando = primeraVez;
             AbrirPanel(Panel.Ninguno);
             _tabActiva = "segunda";
         }

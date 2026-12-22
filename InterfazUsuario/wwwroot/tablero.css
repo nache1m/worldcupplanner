@@ -88,10 +88,11 @@
 .wp .cuenta { margin-top: -23px; text-align: right; line-height: 23px; font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
 
 /* Solapas */
-.solapas { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 4px; }
+.solapas { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 4px; }
 .solapas button { min-height: 48px; padding: 0; border: 0; background: linear-gradient(var(--noche), var(--noche)) 0 calc(100% - 8px) / 0 3px no-repeat; color: var(--noche); font-weight: 600; cursor: pointer; transition: background-size 150ms var(--salida); }
 .solapas button[aria-pressed=true] { background-size: 100% 3px; }
 .solapas-accion { margin-left: auto; text-decoration: underline; text-underline-offset: 4px; }
+.solapas-accion:disabled { visibility: hidden; }
 
 /* Tablas y partidos */
 .grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 40px 48px; padding-top: 16px; }
@@ -115,7 +116,7 @@
 .partidos small { order: -1; font-size: 14px; }
 
 /* Llaves. En escritorio, el cuadro entero en espejo: 9 columnas, la final al centro. */
-.campo-llaves .campo-dentro { min-height: 190px; grid-template-columns: minmax(0, 1fr) minmax(0, 510px); padding: 12px 0 36px; }
+.campo-llaves .campo-dentro { min-height: 190px; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); padding: 12px 0 36px; }
 .campo-llaves .campo-texto { container-type: inline-size; }
 .wp .campo-llaves .campo-titulo { font-size: min(132px, calc(100cqi / var(--n) * 1.7)); line-height: 1; margin: 0; white-space: nowrap; }
 .campo-llaves .campo-lado { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px; }
@@ -152,6 +153,40 @@
 .llaves-franjas path { fill: none; stroke: var(--linea); stroke-width: 2; }
 .llaves-franjas .paso { stroke: var(--noche); }
 .llaves-franjas .franja { stroke: #fff; stroke-width: 9; stroke-dasharray: 1 2; }
+
+/* Creación de las llaves: la cancha tapa el tablero, por debajo de los equipos y de las solapas */
+.creando { isolation: isolate; }
+.creando :is(h2, h3, .ronda-espejo, .llaves-franjas) { opacity: 0; }
+.creando .equipo:not(.llego) { box-shadow: none; }
+.creando small { display: none; }
+.cancha, .dibujo { position: absolute; z-index: -1; pointer-events: none; }
+.cancha { margin-top: -1px; border-top: 1px solid var(--celeste); box-sizing: content-box; background: var(--celeste); transform-origin: top; }
+.dibujo svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dibujo path { fill: none; stroke: #fff; stroke-width: 4; stroke-dasharray: 1 2; }
+.juego { z-index: 2; }
+.juego path { stroke-dasharray: none; }
+.wp .llaves-saltar { position: fixed; z-index: 4; inset: auto 0 16px; margin: auto; width: fit-content; }
+
+/* La final a pantalla completa: dos colores separados por una diagonal blanca que corre con --q */
+@property --q { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+.duelo { position: fixed; z-index: 3; inset: 0; overflow: hidden; }
+.lado { position: absolute; inset: 0; background: #fff; font-weight: 700; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
+.lado > div { position: absolute; inset: 0; background: var(--c); color: var(--t); display: flex; align-items: center; }
+.izq { clip-path: polygon(-1px 0, calc(var(--q) + var(--s)) 0, calc(var(--q) - var(--s)) 100%, -1px 100%); }
+.izq > div { clip-path: polygon(-1px 0, calc(var(--q) + var(--s) - 5px) 0, calc(var(--q) - var(--s) - 5px) 100%, -1px 100%); }
+.der { clip-path: polygon(calc(var(--q) + var(--s)) 0, 101% 0, 101% 100%, calc(var(--q) - var(--s)) 100%); }
+.der > div { clip-path: polygon(calc(var(--q) + var(--s) + 5px) 0, 101% 0, 101% 100%, calc(var(--q) - var(--s) + 5px) 100%); }
+.lado p { width: 50%; text-align: center; }
+.der p { margin-left: 50%; }
+.lado span { display: block; }
+.lado b { display: block; font-size: 1.9em; font-variant-numeric: tabular-nums; }
+.lado small { display: block; font-size: clamp(16px, .24em, 32px); letter-spacing: 0; visibility: hidden; }
+.duelo-nombre { position: absolute; z-index: 2; left: 0; right: 0; text-align: center; font-weight: 700; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
+.wp .papel { position: absolute; z-index: 1; top: 0; }
+.copa { height: .84em; width: auto; margin-left: .16em; vertical-align: -.1em; }
+.copa-final { position: fixed; z-index: 3; pointer-events: none; }
+.copa-final > * { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.copa-final rect { stroke: #fff; stroke-width: 1.2; }
 .wp .llaves-ayuda { margin-top: 10px; font-size: 14px; font-weight: 500; }
 
 @media (hover: hover) and (pointer: fine) {
@@ -190,6 +225,9 @@
     .equipo { font-size: 15px; padding: 0 8px; }
     .cruce .derecha small { left: 0; right: auto; }
     .ronda[data-ventana="b"] .cruce small { left: auto; right: 0; }
+    .creando { column-gap: clamp(64px, 18vw, 240px); }
+    .creando .cruce { grid-column: min(var(--col), 2); grid-row: var(--fila) / span var(--alto); }
+    .creando .ronda:not([data-ronda="0"]) :is(h2, .cruce) { display: none; }
 }
 @media (max-width: 900px) {
     .wp { --margen: 24px; --resto: 470px; }

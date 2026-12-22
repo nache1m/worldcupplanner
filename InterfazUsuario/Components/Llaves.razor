@@ -4,7 +4,7 @@
 @implements IAsyncDisposable
 
 @* js/llaves.js decide qué se ve de cada partido (data-ver): 0 sin equipos, 1 con equipos, 2 con resultado. *@
-<div class="llaves" @ref="_raiz">
+<div class="llaves @(_crear ? "creando" : "")" @ref="_raiz">
     @for (var r = 0; r < Rondas.Length; r++)
     {
         var ronda = r;
@@ -54,6 +54,9 @@
     [Parameter] public int Ronda { get; set; }
     [Parameter] public int Ultima { get; set; }
 
+    /// <summary>Al aparecer, arma los dieciseisavos con la animación de la pelota.</summary>
+    [Parameter] public bool Crear { get; set; }
+
     /// <summary>Avisa cuando la ronda pedida terminó de aparecer.</summary>
     [Parameter] public EventCallback<int> Llego { get; set; }
 
@@ -63,8 +66,14 @@
 
     // Mientras JS maneja data-ver, Blazor repite siempre el valor inicial para no pisarlo.
     private (int Ronda, int Ultima)? _inicial;
+    private bool _crear;
+    private bool _cerrada;
 
-    protected override void OnInitialized() => _inicial = _pedida = (Ronda, Ultima);
+    protected override void OnInitialized()
+    {
+        _inicial = _pedida = (Ronda, Ultima);
+        _crear = Crear;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -73,7 +82,8 @@
             if (firstRender)
             {
                 _modulo = await JS.InvokeAsync<IJSObjectReference>("import", "./js/llaves.js");
-                await _modulo.InvokeVoidAsync("iniciar", _raiz, _inicial!.Value.Ronda, _inicial.Value.Ultima);
+                await _modulo.InvokeVoidAsync("iniciar", _raiz, _inicial!.Value.Ronda, _inicial.Value.Ultima, _crear);
+                if (_crear) await Avisar(0);
             }
 
             if (_pedida == (Ronda, Ultima) || (_modulo is null && _inicial is not null)) return;
@@ -81,7 +91,7 @@
             _pedida = (Ronda, Ultima);
             var ronda = Ronda;
             if (_modulo is not null) await _modulo.InvokeVoidAsync("ir", ronda, Ultima);
-            await Llego.InvokeAsync(ronda);
+            await Avisar(ronda);
         }
         catch (JSDisconnectedException) { }
         catch (JSException ex)
@@ -89,13 +99,18 @@
             Logger.LogWarning(ex, "No se pudieron animar las llaves; se muestran sin animación.");
             _modulo = null;
             _inicial = null;
+            _crear = false;
             StateHasChanged();
-            await Llego.InvokeAsync(Ronda);
+            await Avisar(Ronda);
         }
     }
 
+    // Una animación cortada porque el componente se fue ya no le importa a la página.
+    private Task Avisar(int ronda) => _cerrada ? Task.CompletedTask : Llego.InvokeAsync(ronda);
+
     private int Ver(int ronda)
     {
+        if (_crear) return 0;
         var (actual, ultima) = _inicial ?? (Ronda, Ultima);
         return ronda > actual ? 0 : ronda < actual || actual == ultima ? 2 : 1;
     }
@@ -116,6 +131,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        _cerrada = true;
         try
         {
             if (_modulo is not null)
