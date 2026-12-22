@@ -66,7 +66,7 @@
         if (_ocupado) return;
         _ocupado = true;
         _mensajeError = "";
-        _estado = _auditoria ? "Preparando el archivo… Con muchos registros puede tardar medio minuto." : "Preparando el archivo…";
+        _estado = "Preparando el archivo…";
         StateHasChanged();
         await Task.Yield();
         try

@@ -55,9 +55,6 @@
                             <div class="carga">
                                 <form class="formulario" @onsubmit="Guardar">
                                     @Campos
-                                    @* El servicio guarda siempre una contraseña nueva: sin pedirla, el usuario quedaría sin poder entrar. *@
-                                    <label class="ancho">Contraseña nueva<input type="password" required minlength="8" autocomplete="new-password" @bind="_contrasena"/></label>
-                                    <p class="ancho campo-nota">Para guardar datos o rol hay que poner una contraseña nueva. @ReglaContrasena</p>
                                     <div class="botones ancho">
                                         <button class="boton boton-principal">Guardar</button>
                                         <button type="button" class="boton" @onclick="Cerrar">Cancelar</button>
@@ -70,9 +67,10 @@
                                     @MensajeError
                                 </form>
                                 <form class="formulario" @onsubmit="CambiarContrasena">
-                                    <p class="ancho carga-titulo">Cambiar solo la contraseña</p>
+                                    <p class="ancho carga-titulo">Contraseña</p>
                                     <label>Contraseña nueva<input type="password" required minlength="8" autocomplete="new-password" @bind="_soloContrasena"/></label>
                                     <label>Repetila<input type="password" required minlength="8" autocomplete="new-password" @bind="_repetida"/></label>
+                                    <p class="ancho campo-nota">@ReglaContrasena</p>
                                     <div class="botones ancho"><button class="boton">Cambiar contraseña</button></div>
                                 </form>
                             </div>
