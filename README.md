@@ -48,7 +48,7 @@ dotnet ef database update --project Repositorio/Repositorio.csproj --startup-pro
 dotnet run --project InterfazUsuario/InterfazUsuario.csproj
 ```
 
-5. Usuarios iniciales
+5. Usuarios iniciales. Con `"Demo": true` (activado en `appsettings.Development.json`), la aplicación crea al arrancar las cuentas `admin`, `editor1` y `periodista1` que falten, y la entrada permite usarlas con un clic. No lo actives donde haya datos reales.
 -- admin@ort.edu.uy / admin2@demo.com: Admin123!
 -- editor1@demo.com / editor2@demo.com: Editor123!
 -- periodista1@demo.com / periodista2@demo.com: Periodista123!

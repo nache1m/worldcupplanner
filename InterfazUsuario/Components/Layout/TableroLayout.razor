@@ -1,14 +1,21 @@
 @inherits LayoutComponentBase
 @using InterfazUsuario.Data
+@using Microsoft.AspNetCore.Components.Sections
 @inject LogicaSesion LogicaSesion
 @inject NavigationManager Nav
 @implements IDisposable
 
-@* shortcut: solo lo usa Fixture, pasa a ser el layout de toda la app cuando se migren las demás pantallas y se retire Bootstrap *@
+@* shortcut: lo usan Login, Home y Fixture; pasa a ser el layout de toda la app cuando se migren las demás pantallas y se retire Bootstrap *@
 <div class="wp">
-    <a class="wp-saltar" href="fixture#contenido">Ir al contenido</a>
+    <a class="wp-saltar" href="@(Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0])#contenido">Ir al contenido</a>
     <header class="wp-nav">
         <a class="wp-marca" href="">WorldCup Planner 2026</a>
+        @if (!LogicaSesion.EsUsuarioActivoSync())
+        {
+            <SectionOutlet SectionName="cuenta"/>
+        }
+        else
+        {
         <nav class="wp-nav-principal" aria-label="Principal">
             @foreach (var (texto, ruta) in _principales)
             {
@@ -31,6 +38,7 @@
                 <button type="button" @onclick="CerrarSesion">Salir</button>
             </nav>
         </details>
+        }
     </header>
     <main id="contenido">@Body</main>
 </div>

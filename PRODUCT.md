@@ -39,13 +39,13 @@ El sorteo y las llaves se componen primero para escritorio. En celular tienen un
 - **Sorteo:** 4 bombos de 12 por ranking, 12 grupos (A–L) de 4; máximo 2 equipos UEFA por grupo y 1 de cada una de las demás confederaciones. El servicio devuelve el resultado terminado: la animación representa ese resultado, nunca lo inventa.
 - **Cupos por confederación:** UEFA 16, CAF 9, AFC 8, CONMEBOL 7, CONCACAF 7, OFC 1.
 - **Motores de simulación:** probabilístico y aleatorio.
-- **Acceso:** el login se mantiene. Se suma acceso demo de un clic por rol, solo en entornos de demostración.
+- **Acceso:** el login se mantiene. Se suma acceso demo de un clic por rol, solo con `"Demo": true` en la configuración, que también crea las cuentas que falten.
 - **Terminología:** fixture, bombo, cruces, semilla, dieciseisavos, tercer puesto. Interfaz en español rioplatense.
 
 ### Decisiones abiertas
 
 - Los cupos del servicio pueden no coincidir con las selecciones clasificadas a 2026. Hay que contrastarlo con fuentes y decidir cómo armar la lista de 48.
-- Los usuarios editor y periodista figuran en el README, pero el código solo crea el administrador inicial. Falta definir cómo se cargan para la demo.
+- En la demo pública cualquiera entra como administrador y puede borrar datos o cuentas. Falta definir cada cuánto se restaura.
 - Dónde se publica la demo y con qué base de datos.
 
 ## Brand Commitments

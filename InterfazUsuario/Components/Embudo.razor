@@ -1,0 +1,45 @@
+@using Dominio
+@inject IJSRuntime JS
+@inject ILogger<Embudo> Logger
+@implements IAsyncDisposable
+
+@* De 48 equipos a un campeón. El dibujo depende del ancho, así que lo arma embudo.js. *@
+<div class="embudo" role="img" aria-label="@Texto" @ref="_raiz"></div>
+
+@code {
+    /// <summary>Lo que devuelve RondasLlaves.Embudo. Sin datos se dibuja una muestra sin nombres.</summary>
+    [Parameter] public Equipo?[][]? Rondas { get; set; }
+    [Parameter] public string? Campeon { get; set; }
+    [Parameter] public string Texto { get; set; } = "";
+    [Parameter] public double Ritmo { get; set; } = 1;
+
+    private ElementReference _raiz;
+    private IJSObjectReference? _modulo;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _modulo = await JS.InvokeAsync<IJSObjectReference>("import", "./js/embudo.js");
+            await _modulo.InvokeVoidAsync("iniciar", _raiz, Rondas?.Select(r => r.Select(e => e is null
+                ? null : new { nombre = e.Nombre, conf = e.Confederacion.ToString().ToLowerInvariant() })), Campeon, Ritmo);
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "No se pudo dibujar el recorrido de 48 a uno.");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_modulo is null) return;
+            await _modulo.InvokeVoidAsync("detener");
+            await _modulo.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}

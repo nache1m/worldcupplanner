@@ -337,11 +337,11 @@ export function iniciar(raiz, ronda, ultima, crear) {
                 const tramos = svg.querySelectorAll('.franja'), sube = gsap.timeline();
                 gsap.set(tramos, { strokeDashoffset: 1 });
                 tramos.forEach((p, i) => sube.to(p, {
-                    strokeDashoffset: 0, duration: i === 4 ? .55 : .2, ease: i === 4 ? 'power3.out' : 'none'
-                }, i ? '>' : .4));
+                    strokeDashoffset: 0, duration: i === 4 ? .8 : .3, ease: i === 4 ? 'power2.out' : 'none'
+                }, i ? '>' : .6));
                 sumar(t, sube);
             }, null, sube)
-            .call(() => {}, null, sube + 1.9);
+            .call(() => {}, null, sube + 2.8);
     });
 
     const ir = (hasta, ultima) => {

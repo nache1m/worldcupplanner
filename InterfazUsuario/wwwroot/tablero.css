@@ -189,7 +189,34 @@
 .copa-final rect { stroke: #fff; stroke-width: 1.2; }
 .wp .llaves-ayuda { margin-top: 10px; font-size: 14px; font-weight: 500; }
 
+/* Entrada e inicio: de 48 equipos a un campeón */
+.entrada { flex: 1; display: flex; flex-direction: column; background: var(--celeste); }
+.entrada .campo-dentro { min-height: 0; align-items: end; padding: 12px 0 20px; }
+.wp .entrada .campo:not(.campo-llaves) .campo-titulo { font-size: clamp(46px, 7.9vw, 122px); line-height: .98; margin: 0; }
+.wp .entrada a.boton { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.roles { display: flex; flex-wrap: wrap; gap: 10px; }
+.wp .roles .boton { flex: 1 1 130px; width: auto; padding: 12px 18px; line-height: 1.25; text-align: left; }
+.wp .roles .boton-principal { flex-basis: 100%; }
+.roles :is(b, small) { display: block; }
+.roles b { font-size: 18px; font-weight: 700; }
+.roles small { font-size: 14px; font-weight: 500; }
+.wp .entrar { margin-left: auto; }
+.entrar summary { white-space: nowrap; }
+.entrar .formulario { position: absolute; right: var(--margen); top: 54px; width: min(320px, calc(100vw - 2 * var(--margen))); padding: 20px; background: var(--noche); color: #fff; }
+.wp .entrar .boton { justify-content: center; background: var(--celeste); color: var(--noche); text-align: center; }
+.entrar .error { color: var(--noche); }
+.wp .entrar :focus-visible { outline-color: #fff; }
+.embudo { position: relative; flex: 1; min-height: 340px; margin: 12px var(--margen) 20px; }
+.embudo > * { position: absolute; }
+.embudo svg { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.embudo path { fill: none; stroke: #fff; stroke-dasharray: 1 2; }
+.embudo b { bottom: 0; font-size: 17px; line-height: 22px; font-variant-numeric: tabular-nums; }
+.embudo .falta { opacity: .3; }
+.ficha { padding: 0 7px; overflow: hidden; background: var(--c); color: var(--t, var(--noche)); font-size: 14px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; text-overflow: ellipsis; }
+.ficha:not(.uefa, .conmebol, .concacaf, .caf, .afc, .ofc) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--noche) 45%, transparent); }
+
 @media (hover: hover) and (pointer: fine) {
+    .wp .entrar .boton:hover:not(:disabled) { background: #fff; }
     .cruce button:hover { z-index: 3; }
     .cruce button:hover small { opacity: 1; }
     .wp .boton:hover:not(:disabled) { background: #e3eff6; transform: translateY(-1px); }
@@ -236,7 +263,14 @@
     .wp-nav-principal { display: none; }
     .wp-menu-principales { display: block; }
 }
+@media (max-width: 900px) {
+    .entrada .campo-dentro { padding-bottom: 12px; row-gap: 12px; }
+    .embudo { min-height: 250px; }
+    .embudo b { font-size: 14px; }
+}
 @media (max-width: 560px) {
+    .entrar .formulario { top: 50px; }
+    .wp .roles .boton:not(.boton-principal) { width: auto; padding: 10px 14px; }
     .wp { --margen: 16px; --calle: 8px; --resto: 420px; }
     .campo-dentro { padding: 2px 0 32px; }
     .wp-nav { height: 56px; }

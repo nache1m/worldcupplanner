@@ -299,7 +299,7 @@
     private static bool HayFixtureGenerado(List<Grupo> grupos, List<Partido> partidos) =>
         grupos.Any(g => g.Equipos.Any()) || partidos.Any(p => p.Fase == null && p.Grupo.HasValue);
 
-    private static bool HayFixtureCompleto(List<Grupo> grupos, List<Partido> partidos)
+    internal static bool HayFixtureCompleto(List<Grupo> grupos, List<Partido> partidos)
     {
         const int cantidadGrupos = 12;
         const int equiposPorGrupo = 4;
@@ -350,7 +350,7 @@
         }
     }
 
-    private static string FraseCampeon(Partido final)
+    internal static string FraseCampeon(Partido final)
     {
         var ganoLocal = final.Vencedor == final.EquipoLocal;
         var rival = (ganoLocal ? final.EquipoVisitante : final.EquipoLocal).Nombre;

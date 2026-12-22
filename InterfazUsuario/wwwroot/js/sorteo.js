@@ -69,11 +69,11 @@ export function iniciar(raiz, pasos, dotnet) {
             tl.call(revelar, [n], t + 0.1);
         } else {
             tl.fromTo(nombre, { yPercent: 18, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.26, ease: 'expo.out', immediateRender: false }, t)
-              .fromTo(franja, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.4, ease: 'power3.inOut', immediateRender: false }, t + 0.1)
-              .call(revelar, [n], t + 0.46)
+              .fromTo(franja, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, ease: 'power2.inOut', immediateRender: false }, t + 0.06)
+              .call(revelar, [n], t + 0.54)
               // Llega en blanco y recién ahí toma el color de su confederación.
-              .fromTo(c, { '--blanco': 1 }, { '--blanco': 0, duration: 0.3, ease: 'power2.out', immediateRender: false }, t + 0.62 + extra)
-              .to(franja, { strokeDashoffset: -1, duration: 0.3, ease: 'power3.in' }, t + 0.62 + extra);
+              .fromTo(c, { '--blanco': 1 }, { '--blanco': 0, duration: 0.3, ease: 'power2.out', immediateRender: false }, t + 0.66 + extra)
+              .to(franja, { strokeDashoffset: -1, duration: 0.28, ease: 'power2.in' }, t + 0.66 + extra);
         }
         tl.call(() => {}, null, t + PASO + extra);
     });
