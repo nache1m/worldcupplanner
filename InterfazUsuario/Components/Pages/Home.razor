@@ -1,21 +1,103 @@
-﻿@page "/"
+@page "/"
+@using Dominio
+@using InterfazUsuario.Data
+@using Servicio
+@using Servicio.Interfaces
+@inject LogicaSesion LogicaSesion
+@inject ServicioEquipo ServicioEquipo
+@inject IServicioEstadio ServicioEstadio
+@inject ServicioGrupo ServicioGrupo
+@inject ServicioPartido ServicioPartido
 
-<PageTitle>Inicio</PageTitle>
+<PageTitle>Inicio | WorldCup Planner 2026</PageTitle>
 
-<div class="p-4 bg-light rounded d-flex align-items-center gap-4">
-    <div style="width:120px;flex:0 0 120px;">
-        <!-- Inline SVG soccer ball -->
-        <svg viewBox="0 0 64 64" width="120" height="120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <circle cx="32" cy="32" r="30" fill="#0d6efd" />
-            <path d="M32 6 L24 20 L12 22 L20 32 L18 44 L32 38 L46 44 L44 32 L52 22 L40 20 Z" fill="#fff" opacity="0.95" />
-        </svg>
-    </div>
-    <div>
-        <h1 class="h3 mb-2">¡Bienvenido a World Cup Planner 2026!</h1>
-        <p class="lead mb-3">Organiza partidos, equipos y estadios. Planifica tu torneo de manera sencilla y rápida.</p>
-        <div class="d-flex gap-2">
-            <a class="btn btn-primary" href="/fixture">Ver Fixture</a>
+<div class="entrada">
+    <section class="campo campo-llaves">
+        <div class="campo-dentro">
+            <div class="campo-texto">
+                <h1 class="campo-titulo campo-titulo-frase" style="--n:@(_titulo.Length + (_campeon is null ? 0 : 2))" tabindex="-1">@_titulo@if (_campeon is not null) {<img class="copa" src="copa.svg" alt="">}</h1>
+            </div>
+            <div class="campo-lado">
+                <p class="campo-frase">@_frase</p>
+                <div class="botones">
+                    @foreach (var (texto, ruta) in _acciones)
+                    {
+                        <a class="boton @(ruta == _acciones[0].Ruta ? "boton-principal" : "")" href="@ruta">@texto</a>
+                    }
+                </div>
+            </div>
         </div>
-    </div>
+    </section>
+    <Embudo Rondas="_rondas" Campeon="@_campeon" Texto="@($"Avance del torneo. {_titulo}. {_frase}")" Ritmo="1.4"/>
 </div>
 
+@code {
+    public enum Etapa { Equipos, Estadios, Sorteo, Grupos, Llaves, Campeon }
+
+    private string _titulo = "";
+    private string _frase = "";
+    private (string Texto, string Ruta)[] _acciones = [];
+    private Equipo?[][] _rondas = [];
+    private string? _campeon;
+
+    public static Etapa EtapaActual(int equipos, int estadios, bool sorteado, bool gruposJugados, int ultimaRonda) =>
+        ultimaRonda == RondasLlaves.Campeon ? Etapa.Campeon
+        : ultimaRonda >= 0 || (sorteado && gruposJugados) ? Etapa.Llaves
+        : sorteado ? Etapa.Grupos
+        : equipos != 48 ? Etapa.Equipos
+        : estadios < 4 ? Etapa.Estadios
+        : Etapa.Sorteo;
+
+    protected override void OnInitialized()
+    {
+        if (!LogicaSesion.EsUsuarioActivoSync()) return; // Routes ya está yendo al login.
+
+        var equipos = ServicioEquipo.ObtenerEquipos().ToList();
+        var estadios = ServicioEstadio.ObtenerEstadios().Count();
+        var grupos = ServicioGrupo.ObtenerGrupos().ToList();
+        var partidos = ServicioPartido.ObtenerPartidos().ToList();
+        var llaves = RondasLlaves.Armar(partidos);
+        var ultima = RondasLlaves.Ultima(llaves);
+        var deGrupos = partidos.Where(p => p.Fase == null && p.Grupo.HasValue).ToList();
+        var jugados = deGrupos.Count(p => p.Jugado);
+        var sorteado = Fixture.HayFixtureCompleto(grupos, partidos);
+        var consulta = LogicaSesion.EsUsuarioExclusivoSync("Periodista");
+
+        _rondas = RondasLlaves.Embudo(sorteado ? grupos.OrderBy(g => g.Nombre).SelectMany(g => g.Equipos) : equipos, llaves);
+
+        switch (EtapaActual(equipos.Count, estadios, sorteado, jugados == deGrupos.Count, ultima))
+        {
+            case Etapa.Equipos:
+                _titulo = equipos.Count < 48 ? "Faltan equipos" : "Sobran equipos";
+                _frase = $"Hay {equipos.Count} y el torneo se juega con 48.";
+                _acciones = consulta ? [("Ver equipos", "equipos")] : [("Completar equipos", "equipos"), ("Importar datos", "importar")];
+                break;
+            case Etapa.Estadios:
+                _titulo = "Faltan estadios";
+                _frase = $"Hay {estadios} y hacen falta 4 como mínimo.";
+                _acciones = LogicaSesion.EsUsuarioSync("Administrador") ? [("Agregar estadios", "estadios")] : [("Ver equipos", "equipos")];
+                break;
+            case Etapa.Sorteo:
+                _titulo = "Todo listo";
+                _frase = "Están los 48 equipos. Falta sortear los 12 grupos.";
+                _acciones = [(consulta ? "Ver el fixture" : "Ir al sorteo", "fixture")];
+                break;
+            case Etapa.Grupos:
+                _titulo = "Fase de grupos";
+                _frase = $"Se jugaron {jugados} de {deGrupos.Count} partidos.";
+                _acciones = [("Ir al fixture", "fixture"), (consulta ? "Ver partidos" : "Cargar resultados", "partidos")];
+                break;
+            case Etapa.Llaves:
+                _titulo = ultima < 0 ? "Grupos listos" : Llaves.Nombres[ultima];
+                _frase = ultima < 0 ? "Falta armar los dieciseisavos." : $"Quedan {32 >> ultima} equipos en carrera.";
+                _acciones = [(ultima < 0 ? "Ir al fixture" : "Ver las llaves", "fixture")];
+                break;
+            case Etapa.Campeon:
+                var final = llaves[RondasLlaves.Final][0]!;
+                _titulo = _campeon = final.Vencedor!.Nombre;
+                _frase = Fixture.FraseCampeon(final);
+                _acciones = [("Ver las llaves", "fixture"), ("Ver partidos", "partidos")];
+                break;
+        }
+    }
+}

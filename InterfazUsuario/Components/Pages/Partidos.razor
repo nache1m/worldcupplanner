@@ -1,5 +1,6 @@
 @page "/partidos"
 
+@using System.Globalization
 @using Dominio
 @using Dtos
 @using Servicio
@@ -11,430 +12,350 @@
 @inject ServicioCruces ServicioCruces
 @inject InterfazUsuario.Data.LogicaSesion LogicaSesion
 
-<PageTitle>Partidos</PageTitle>
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Cronograma de Partidos</h1>
-</div>
+<PageTitle>Partidos | WorldCup Planner 2026</PageTitle>
 
-<div class="d-flex align-items-end gap-2 mb-3 bg-light p-3 flex-wrap">
-    <div>
-        <label class="form-label mb-1">Fecha</label>
-        <input type="date" class="form-control" @bind="_filtroFecha"/>
-    </div>
-    <div>
-        <label class="form-label mb-1">Grupo/Fase</label>
-        <select class="form-control" @bind="_filtroGrupo">
-            <option value="">Todos</option>
-            @foreach (var g in ControladorPartido.ObtenerPartidos().Select(GrupoFase).Distinct().OrderBy(g => g))
+<section class="campo">
+    <div class="campo-dentro campo-bajo">
+        <h1 class="campo-titulo campo-titulo-frase" tabindex="-1">Partidos</h1>
+        <div class="campo-lado">
+            @if (_simulando)
             {
-                <option value="@g">@g</option>
+                <EditForm Model="this" OnSubmit="Simular" class="formulario formulario-corto">
+                    <p class="campo-frase">Se simulan los @Pendientes partidos sin jugar.</p>
+                    <label>Semilla<input type="number" required disabled="@_ocupado" @bind="_semilla"/></label>
+                    <div class="botones">
+                        <button class="boton boton-principal" disabled="@_ocupado">@(_ocupado ? "Simulando…" : "Simular resultados")</button>
+                        <button type="button" class="boton" disabled="@_ocupado" @onclick="() => AbrirSimulacion(false)">Cancelar</button>
+                    </div>
+                </EditForm>
             }
-        </select>
-    </div>
-    <div>
-        <label class="form-label mb-1">Estadio</label>
-        <select class="form-control" @bind="_filtroEstadio">
-            <option value="">Todos</option>
-            @foreach (var est in ControladorEstadio.ObtenerEstadios())
+            else
             {
-                <option value="@est.Nombre">@est.Nombre</option>
+                <p class="campo-frase" role="status">@Estado</p>
+                @if (_partidos.Count == 0)
+                {
+                    <div class="botones"><a class="boton boton-principal" href="fixture">Ir al fixture</a></div>
+                }
+                else if (_puedeEditar && Pendientes > 0)
+                {
+                    <div class="botones"><button type="button" class="boton boton-principal" @onclick="() => AbrirSimulacion(true)">Simular resultados</button></div>
+                }
             }
-        </select>
+            @if (_simulando) { @MensajeError }
+        </div>
     </div>
-    <button class="btn btn-primary" @onclick="AplicarFiltros">Filtrar</button>
-    @if (!EsPeriodista())
-    {
-        <button class="btn btn-primary" @onclick="AbrirModalSimularTodos">Simular resultados</button>
-    }
-</div>
+</section>
 
-@if (!string.IsNullOrWhiteSpace(_mensajeExito))
+@if (_partidos.Count > 0)
 {
-    <div class="alert alert-success">@_mensajeExito</div>
-}
+    <section class="plata">
+        <div class="filtros" role="group" aria-label="Filtrar partidos">
+            <label>Fecha<input type="date" @bind="_filtroFecha"/></label>
+            <label>Grupo o fase
+                <select @bind="_filtroInstancia">
+                    <option value="">Todos</option>
+                    @foreach (var i in _partidos.OrderBy(p => p.Fase).ThenBy(p => p.Grupo).Select(Instancia).Distinct())
+                    {
+                        <option value="@i">@i</option>
+                    }
+                </select>
+            </label>
+            <label>Estadio
+                <select @bind="_filtroEstadio">
+                    <option value="">Todos</option>
+                    @foreach (var e in _estadios)
+                    {
+                        <option value="@e.Nombre">@e.Nombre</option>
+                    }
+                </select>
+            </label>
+            <label class="marca"><input type="checkbox" @bind="_soloPendientes"/>Solo sin jugar</label>
+        </div>
 
-<table class="table">
-    <thead>
-    <tr>
-        <th>Fecha</th>
-        <th>Grupo/Fase</th>
-        <th>Encuentro</th>
-        <th>Estadio</th>
-        <th>Resultado</th>
-        <th>Tarjetas</th>
-        @if (!EsPeriodista())
+        @{ var visibles = Visibles.ToList(); }
+        @if (visibles.Count == 0)
         {
-            <th>Acciones</th>
+            <div class="vacio">
+                <p class="campo-frase">Ningún partido coincide con los filtros.</p>
+                <button type="button" class="boton" @onclick="QuitarFiltros">Quitar filtros</button>
+            </div>
         }
-    </tr>
-    </thead>
-    <tbody>
-    @foreach (var p in _partidosFiltrados)
-    {
-        <tr>
-            <td>@p.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
-            <td>@(p.Fase != null ? NombreFase(p.Fase.Value) : p.Grupo)</td>
-            <td>@p.EquipoLocal.Nombre vs @p.EquipoVisitante.Nombre</td>
-            <td>@p.Estadio.Nombre</td>
-            <td>@ResultadoPartido(p)</td>
-            <td>
-                @if (p.Jugado)
-                {
-                    <div>
-                        <span class="badge bg-warning text-dark">@p.AmarillasLocal</span>
-                        <span class="badge bg-danger">@p.RojasLocal</span>
-                        @p.EquipoLocal.Nombre
-                    </div>
-                    <div>
-                        <span class="badge bg-warning text-dark">@p.AmarillasVisitante</span>
-                        <span class="badge bg-danger">@p.RojasVisitante</span>
-                        @p.EquipoVisitante.Nombre
-                    </div>
-                }
-                else
-                {
-                    <span>-</span>
-                }
-            </td>
-            @if (!EsPeriodista())
-            {
-                <td>
-                    @if (ServicioCruces.PuedeEditarse(p))
+        @foreach (var dia in visibles.GroupBy(p => p.Fecha.Date))
+        {
+            <section class="dia" @key="dia.Key">
+                <h2>@dia.Key.ToString("dddd", Es) <span>@dia.Key.ToString("d 'de' MMMM", Es)</span></h2>
+                <ul>
+                    @foreach (var (p, i) in dia.Select((p, i) => (p, i)))
                     {
-                        <button class="btn btn-sm btn-primary" @onclick="() => AbrirModalEditar(p)">Editar</button>
+                        <li @key="p.Id" class="encuentro @(_recientes.Contains(p.Id) ? "reciente" : "")" style="--i:@(_recientes.Count > 1 ? Math.Min(i, 12) : 0)">
+                            <p class="encuentro-cuando"><b>@p.Fecha.ToString("HH:mm")</b> @Instancia(p)</p>
+                            <p class="bando local @Clase(p, p.EquipoLocal)">@p.EquipoLocal.Nombre</p>
+                            <p class="marcador">
+                                @if (p.Jugado)
+                                {
+                                    <b>@p.GolesLocal - @p.GolesVisitante</b>
+                                    @if (p.DefinicionPenales) { <small>Por penales, @p.Vencedor?.Nombre</small> }
+                                }
+                                else
+                                {
+                                    <span>vs</span>
+                                }
+                            </p>
+                            <p class="bando @Clase(p, p.EquipoVisitante)">@p.EquipoVisitante.Nombre</p>
+                            <p class="encuentro-donde">@p.Estadio.Nombre
+                                @if (p.AmarillasLocal + p.RojasLocal + p.AmarillasVisitante + p.RojasVisitante > 0)
+                                {
+                                    <span class="tarjetas">
+                                        <span>@Tarjetas(p.AmarillasLocal, p.RojasLocal, p.EquipoLocal.Nombre)</span>
+                                        <span>@Tarjetas(p.AmarillasVisitante, p.RojasVisitante, p.EquipoVisitante.Nombre)</span>
+                                    </span>
+                                }
+                            </p>
+                            @if (_puedeEditar && _fasesEditables.Contains(p.Fase))
+                            {
+                                <button type="button" class="boton" disabled="@_ocupado" aria-expanded="@(_editado == p ? "true" : "false")"
+                                        aria-label="@($"{(p.Jugado ? "Editar" : "Cargar resultado de")} {p.EquipoLocal.Nombre} y {p.EquipoVisitante.Nombre}")"
+                                        @ref="_botones[p.Id]" @onclick="() => Editar(p)">@(p.Jugado ? "Editar" : "Cargar")</button>
+                            }
+                            @if (_editado == p)
+                            {
+                                <form class="formulario carga" @onsubmit="Guardar">
+                                    <label>Fecha y hora<input type="datetime-local" required @bind="_fecha"/></label>
+                                    <label>Estadio
+                                        <select required @bind="_estadio">
+                                            @foreach (var e in _estadios)
+                                            {
+                                                <option value="@e.Nombre">@e.Nombre</option>
+                                            }
+                                        </select>
+                                    </label>
+                                    <label class="marca"><input type="checkbox" @bind="_jugado"/>Partido jugado</label>
+                                    @if (_jugado)
+                                    {
+                                        <fieldset>
+                                            <legend>@p.EquipoLocal.Nombre</legend>
+                                            <label>Goles<input type="number" min="0" required @bind="_golesLocal" @bind:event="oninput"/></label>
+                                            <label>Amarillas<input type="number" min="0" required @bind="_amarillasLocal"/></label>
+                                            <label>Rojas<input type="number" min="0" required @bind="_rojasLocal"/></label>
+                                        </fieldset>
+                                        <fieldset>
+                                            <legend>@p.EquipoVisitante.Nombre</legend>
+                                            <label>Goles<input type="number" min="0" required @bind="_golesVisitante" @bind:event="oninput"/></label>
+                                            <label>Amarillas<input type="number" min="0" required @bind="_amarillasVisitante"/></label>
+                                            <label>Rojas<input type="number" min="0" required @bind="_rojasVisitante"/></label>
+                                        </fieldset>
+                                        @if (HayPenales)
+                                        {
+                                            <label>Ganó por penales
+                                                <select required @bind="_ganadorPenales">
+                                                    <option value="">Elegir equipo</option>
+                                                    <option value="@p.EquipoLocal.Nombre">@p.EquipoLocal.Nombre</option>
+                                                    <option value="@p.EquipoVisitante.Nombre">@p.EquipoVisitante.Nombre</option>
+                                                </select>
+                                            </label>
+                                        }
+                                    }
+                                    <div class="botones">
+                                        <button class="boton boton-principal">Guardar</button>
+                                        <button type="button" class="boton" @onclick="CerrarEdicion">Cancelar</button>
+                                    </div>
+                                    @MensajeError
+                                </form>
+                            }
+                        </li>
                     }
-                </td>
-            }
-        </tr>
-    }
-    </tbody>
-</table>
-
-@if (_mostrarModalEditar)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Editar partido</h5>
-                </div>
-                <div class="modal-body">
-                    @if (!string.IsNullOrWhiteSpace(_mensajeError))
-                    {
-                        <div class="alert alert-danger">@_mensajeError</div>
-                    }
-
-                    <label class="form-label mb-1">Fecha</label>
-                    <input class="form-control mb-2" @bind="_fechaPartido" type="date"/>
-
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" id="tieneResultado" @bind="_tieneResultado"/>
-                        <label class="form-check-label" for="tieneResultado">Partido jugado</label>
-                    </div>
-
-                    @if (_tieneResultado)
-                    {
-                        <label class="form-label mb-1">Resultado</label>
-                        <div class="row align-items-end mb-2">
-                            <div class="col">
-                                <label class="form-label mb-1">@_equipoLocal</label>
-                                <input class="form-control text-center" type="number" min="0" @bind="_golesLocal"/>
-                            </div>
-                            <div class="col-auto pb-2">
-                                <span class="fw-bold fs-4">-</span>
-                            </div>
-                            <div class="col">
-                                <label class="form-label mb-1">@_equipoVisitante</label>
-                                <input class="form-control text-center" type="number" min="0" @bind="_golesVisitante"/>
-                            </div>
-                        </div>
-
-                        @if (_partidoSeleccionado?.Fase != null && _golesLocal == _golesVisitante)
-                        {
-                            <label class="form-label mb-1">Ganador en penales</label>
-                            <select class="form-control mb-2" @bind="_ganadorPenales">
-                                <option value="local">@_equipoLocal</option>
-                                <option value="visitante">@_equipoVisitante</option>
-                            </select>
-                        }
-
-                        <label class="form-label mb-1">Tarjetas amarillas</label>
-                        <div class="row align-items-end mb-2">
-                            <div class="col">
-                                <label class="form-label mb-1">@_equipoLocal</label>
-                                <input class="form-control text-center" type="number" min="0" @bind="_amarillasLocal"/>
-                            </div>
-                            <div class="col">
-                                <label class="form-label mb-1">@_equipoVisitante</label>
-                                <input class="form-control text-center" type="number" min="0" @bind="_amarillasVisitante"/>
-                            </div>
-                        </div>
-
-                        <label class="form-label mb-1">Tarjetas rojas</label>
-                        <div class="row align-items-end mb-2">
-                            <div class="col">
-                                <label class="form-label mb-1">@_equipoLocal</label>
-                                <input class="form-control text-center" type="number" min="0" @bind="_rojasLocal"/>
-                            </div>
-                            <div class="col">
-                                <label class="form-label mb-1">@_equipoVisitante</label>
-                                <input class="form-control text-center" type="number" min="0" @bind="_rojasVisitante"/>
-                            </div>
-                        </div>
-                    }
-
-                    <label class="form-label mb-1">Estadio</label>
-                    <select class="form-control mb-2" @bind="_nombreEstadioSeleccionado">
-                        <option value="">Seleccione un estadio</option>
-                        @foreach (var estadio in _estadiosCargados)
-                        {
-                            <option value="@estadio.Nombre">@estadio.Nombre</option>
-                        }
-                    </select>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="CerrarModalEditar">Cancelar</button>
-                    <button class="btn btn-primary" @onclick="GuardarCambios">Guardar cambios</button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
-
-@if (_mostrarModalSimularTodos)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Simular todos los partidos</h5>
-                    <button type="button" class="btn-close" @onclick="() => _mostrarModalSimularTodos = false"></button>
-                </div>
-                <div class="modal-body">
-                    @if (!string.IsNullOrWhiteSpace(_mensajeErrorSimular))
-                    {
-                        <div class="alert alert-danger">@_mensajeErrorSimular</div>
-                    }
-                    <p class="text-muted">Se simularán todos los partidos pendientes.</p>
-                    <label class="form-label mb-1">Semilla de simulación</label>
-                    <input class="form-control" type="number" @bind="_semillaSimulacion"/>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="() => _mostrarModalSimularTodos = false">Cancelar</button>
-                    <button class="btn btn-primary" @onclick="ConfirmarSimularTodos">Simular todos</button>
-                </div>
-            </div>
-        </div>
-    </div>
+                </ul>
+            </section>
+        }
+    </section>
 }
 
 @code {
+    private static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-UY");
+
+    private List<Partido> _partidos = [];
+    private List<Estadio> _estadios = [];
+    private HashSet<Fase?> _fasesEditables = [];
+    private HashSet<int> _recientes = [];
+    private readonly Dictionary<int, ElementReference> _botones = [];
+    private bool _puedeEditar;
+
     private DateTime? _filtroFecha;
+    private string _filtroInstancia = "";
     private string _filtroEstadio = "";
-    private string _filtroGrupo = "";
-    private List<Partido> _partidosFiltrados = new();
-    private bool _mostrarModalEditar;
-    private bool _mostrarModalSimularTodos;
+    private bool _soloPendientes;
 
-    private Partido? _partidoSeleccionado;
-    private List<Estadio> _estadiosCargados = new();
-    private string _nombreEstadioSeleccionado = "";
-    private DateTime _fechaPartido;
-    private string _equipoLocal = "";
-    private string _equipoVisitante = "";
-    private bool _tieneResultado;
-    private int _golesLocal;
-    private int _golesVisitante;
-    private int _amarillasLocal;
-    private int _rojasLocal;
-    private int _amarillasVisitante;
-    private int _rojasVisitante;
-    private string _ganadorPenales = "local";
+    private bool _simulando;
+    private bool _ocupado;
+    private int? _semilla;
     private string _mensajeError = "";
-    private string _mensajeErrorSimular = "";
-    private string _mensajeExito = "";
-    private int? _semillaSimulacion;
 
-    private bool EsPeriodista() => LogicaSesion.EsUsuarioExclusivoSync("Periodista");
+    private Partido? _editado;
+    private int? _enfocar;
+    private DateTime _fecha;
+    private string _estadio = "";
+    private bool _jugado;
+    private int? _golesLocal, _golesVisitante;
+    private int _amarillasLocal, _rojasLocal, _amarillasVisitante, _rojasVisitante;
+    private string _ganadorPenales = "";
 
-    private Estadio? EstadioSeleccionado =>
-        _estadiosCargados.FirstOrDefault(e => e.Nombre == _nombreEstadioSeleccionado);
+    private RenderFragment MensajeError => @<text>@if (_mensajeError != "") { <p class="error" role="alert">@_mensajeError</p> }</text>;
+
+    private static RenderFragment Tarjetas(int amarillas, int rojas, string equipo) => @<text><i class="amarilla" role="img" aria-label="@($"{equipo}: amarillas")"></i>@amarillas <i class="roja" role="img" aria-label="rojas"></i>@rojas</text>;
+
+    private int Pendientes => _partidos.Count(p => !p.Jugado);
+
+    private string Estado =>
+        _partidos.Count == 0 ? "Todavía no hay partidos: falta sortear el fixture."
+        : Pendientes == 0 ? $"Se jugaron los {_partidos.Count} partidos."
+        : $"Se jugaron {_partidos.Count - Pendientes} de {_partidos.Count} partidos.";
+
+    private bool HayPenales => _editado?.Fase != null && _golesLocal is not null && _golesLocal == _golesVisitante;
+
+    // El que se está editando o recién se guardó sigue a la vista aunque deje de cumplir el filtro.
+    private IEnumerable<Partido> Visibles => _partidos.Where(p =>
+        (_filtroFecha is null || p.Fecha.Date == _filtroFecha.Value.Date)
+        && (_filtroInstancia == "" || Instancia(p) == _filtroInstancia)
+        && (_filtroEstadio == "" || p.Estadio.Nombre == _filtroEstadio)
+        && (!_soloPendientes || !p.Jugado || p == _editado || _recientes.Contains(p.Id)));
 
     protected override void OnInitialized()
     {
-        AplicarFiltros();
-        _estadiosCargados = ControladorEstadio.ObtenerEstadios().ToList();
+        _puedeEditar = LogicaSesion.ObtenerUsuarioActual()?.PuedeEditarPartido() ?? false;
+        _estadios = ControladorEstadio.ObtenerEstadios().ToList();
+        Cargar();
     }
 
-    private void AplicarFiltros()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        var partidos = ControladorPartido.ObtenerPartidos().OrderBy(p => p.Fecha);
-
-        if (_filtroFecha.HasValue)
-            partidos = partidos.Where(p => p.Fecha.Date == _filtroFecha.Value.Date).OrderBy(p => p.Fecha);
-
-        if (!string.IsNullOrWhiteSpace(_filtroGrupo))
-            partidos = partidos.Where(p =>
-                GrupoFase(p).Equals(_filtroGrupo, StringComparison.OrdinalIgnoreCase)).OrderBy(p => p.Fecha);
-
-        if (!string.IsNullOrWhiteSpace(_filtroEstadio))
-            partidos = partidos.Where(p =>
-                p.Estadio.Nombre.Equals(_filtroEstadio, StringComparison.OrdinalIgnoreCase)).OrderBy(p => p.Fecha);
-
-        _partidosFiltrados = partidos.ToList();
+        if (_enfocar is not { } id) return;
+        _enfocar = null;
+        // Con otra fecha o estadio el partido puede salir del filtro.
+        if (Visibles.Any(p => p.Id == id)) await _botones[id].FocusAsync();
     }
 
-    private void GuardarCambios()
+    private void Cargar()
     {
-        if (_partidoSeleccionado is null) return;
-
-        if (EstadioSeleccionado is null)
-        {
-            _mensajeError = "Debe seleccionar un estadio.";
-            return;
-        }
-
-        string? nombreVencedor = null;
-        bool definicionPenales = false;
-
-        if (_tieneResultado && _partidoSeleccionado.Fase != null && _golesLocal == _golesVisitante)
-        {
-            definicionPenales = true;
-            nombreVencedor = _ganadorPenales == "local"
-                ? _partidoSeleccionado.EquipoLocal.Nombre
-                : _partidoSeleccionado.EquipoVisitante.Nombre;
-        }
-        else if (_tieneResultado)
-        {
-            if (_golesLocal > _golesVisitante)
-                nombreVencedor = _partidoSeleccionado.EquipoLocal.Nombre;
-            else if (_golesVisitante > _golesLocal)
-                nombreVencedor = _partidoSeleccionado.EquipoVisitante.Nombre;
-        }
-
-        var partidoDto = new PartidoDto(
-            _fechaPartido,
-            EstadioSeleccionado.Nombre,
-            _partidoSeleccionado.EquipoLocal.Nombre,
-            _partidoSeleccionado.EquipoVisitante.Nombre,
-            _partidoSeleccionado.Grupo,
-            _partidoSeleccionado.Fase,
-            _partidoSeleccionado.Etiqueta,
-            _tieneResultado ? _golesLocal : null,
-            _tieneResultado ? _golesVisitante : null,
-            definicionPenales,
-            nombreVencedor,
-            _tieneResultado ? _amarillasLocal : 0,
-            _tieneResultado ? _rojasLocal : 0,
-            _tieneResultado ? _amarillasVisitante : 0,
-            _tieneResultado ? _rojasVisitante : 0
-        );
-
-        var debeNotificarResultado = !_partidoSeleccionado.Jugado && _tieneResultado;
-        var partidoId = _partidoSeleccionado.Id;
-
-        ControladorPartido.ActualizarPartido(partidoDto, partidoId);
-
-        if (debeNotificarResultado)
-        {
-            var partidoActualizado = ControladorPartido.ObtenerPartidoPorId(partidoId);
-            if (partidoActualizado is not null)
-                ControladorNotificacion.NotificarResultadoCargado(partidoActualizado);
-        }
-
-        AplicarFiltros();
-        CerrarModalEditar();
+        _partidos = ControladorPartido.ObtenerPartidos().OrderBy(p => p.Fecha).ThenBy(p => p.Id).ToList();
+        // PuedeEditarse lee toda la tabla y solo depende de la fase: alcanza con preguntar una vez por fase.
+        _fasesEditables = _puedeEditar
+            ? _partidos.DistinctBy(p => p.Fase).Where(ServicioCruces.PuedeEditarse).Select(p => p.Fase).ToHashSet()
+            : [];
     }
 
-    private void AbrirModalEditar(Partido partido)
+    private void QuitarFiltros()
     {
-        CancelarEdicion();
-        _mensajeExito = "";
-        _partidoSeleccionado = partido;
-        _mostrarModalEditar = true;
-        _equipoLocal = partido.EquipoLocal.Nombre;
-        _equipoVisitante = partido.EquipoVisitante.Nombre;
-        _fechaPartido = partido.Fecha;
-        _nombreEstadioSeleccionado = partido.Estadio.Nombre;
-        _tieneResultado = partido.Jugado;
-        _golesLocal = partido.GolesLocal ?? 0;
-        _golesVisitante = partido.GolesVisitante ?? 0;
+        _filtroFecha = null;
+        _filtroInstancia = _filtroEstadio = "";
+        _soloPendientes = false;
+    }
+
+    private void AbrirSimulacion(bool abrir)
+    {
+        CerrarEdicion();
+        _enfocar = null;
+        _simulando = abrir;
+    }
+
+    private async Task Simular()
+    {
+        if (_ocupado) return;
+
+        try
+        {
+            _mensajeError = "";
+            if (!_semilla.HasValue)
+                throw new ArgumentException("La semilla es obligatoria.");
+
+            var pendientes = _partidos.Where(p => !p.Jugado).Select(p => p.Id).ToHashSet();
+            // Guarda un aviso por partido y puede tardar unos segundos. Sin Task.Run: el DbContext no admite que otra página lo use a la vez.
+            _ocupado = true;
+            StateHasChanged();
+            await Task.Yield();
+            ControladorSimulacion.SimularResultados(_semilla.Value);
+            Cargar();
+            AbrirSimulacion(false);
+            _recientes = pendientes;
+        }
+        catch (Exception ex)
+        {
+            _mensajeError = ex.Message;
+        }
+        finally
+        {
+            _ocupado = false;
+        }
+    }
+
+    private void Editar(Partido partido)
+    {
+        var cerrar = _editado == partido;
+        CerrarEdicion();
+        if (cerrar) return;
+        _enfocar = null;
+
+        _simulando = false;
+        _recientes = [];
+        _editado = partido;
+        _fecha = partido.Fecha;
+        _estadio = partido.Estadio.Nombre;
+        _jugado = true;
+        _golesLocal = partido.GolesLocal;
+        _golesVisitante = partido.GolesVisitante;
         _amarillasLocal = partido.AmarillasLocal;
         _rojasLocal = partido.RojasLocal;
         _amarillasVisitante = partido.AmarillasVisitante;
         _rojasVisitante = partido.RojasVisitante;
-        _ganadorPenales = partido.Vencedor == partido.EquipoVisitante ? "visitante" : "local";
+        _ganadorPenales = partido.DefinicionPenales ? partido.Vencedor?.Nombre ?? "" : "";
     }
 
-    private void AbrirModalSimularTodos()
+    private void CerrarEdicion()
     {
-        _mensajeErrorSimular = "";
-        _mensajeExito = "";
-        _semillaSimulacion = null;
-        _mostrarModalSimularTodos = true;
+        _mensajeError = "";
+        _enfocar = _editado?.Id;
+        _editado = null;
     }
 
-    private void ConfirmarSimularTodos()
+    private void Guardar()
     {
+        if (_editado is not { } partido) return;
+
         try
         {
-            if (!_semillaSimulacion.HasValue)
-                throw new ArgumentException("La semilla es obligatoria.");
+            if (_jugado && (_golesLocal is null or < 0 || _golesVisitante is null or < 0))
+                throw new ArgumentException("Cargá los goles de los dos equipos.");
+            if (_jugado && HayPenales && _ganadorPenales == "")
+                throw new ArgumentException("Elegí quién ganó por penales.");
 
-            ControladorSimulacion.SimularResultados(_semillaSimulacion.Value);
-            _mostrarModalSimularTodos = false;
-            AplicarFiltros();
-            _mensajeExito = "Todos los partidos pendientes fueron simulados.";
+            var estabaJugado = partido.Jugado;
+            ControladorPartido.ActualizarPartido(new PartidoDto(
+                _fecha, _estadio, partido.EquipoLocal.Nombre, partido.EquipoVisitante.Nombre,
+                partido.Grupo, partido.Fase, partido.Etiqueta,
+                _jugado ? _golesLocal : null, _jugado ? _golesVisitante : null,
+                _jugado && HayPenales, _jugado && HayPenales ? _ganadorPenales : null,
+                _jugado ? _amarillasLocal : 0, _jugado ? _rojasLocal : 0,
+                _jugado ? _amarillasVisitante : 0, _jugado ? _rojasVisitante : 0), partido.Id);
+
+            if (!estabaJugado && _jugado && ControladorPartido.ObtenerPartidoPorId(partido.Id) is { } actualizado)
+                ControladorNotificacion.NotificarResultadoCargado(actualizado);
+
+            Cargar();
+            _recientes = [partido.Id];
+            CerrarEdicion();
         }
         catch (Exception ex)
         {
-            _mensajeErrorSimular = ex.Message;
+            _mensajeError = ex.Message;
         }
     }
 
-    private void CancelarEdicion()
-    {
-        _equipoLocal = "";
-        _equipoVisitante = "";
-        _fechaPartido = DateTime.MinValue;
-        _nombreEstadioSeleccionado = "";
-        _tieneResultado = false;
-        _golesLocal = 0;
-        _golesVisitante = 0;
-        _amarillasLocal = 0;
-        _rojasLocal = 0;
-        _amarillasVisitante = 0;
-        _rojasVisitante = 0;
-        _ganadorPenales = "local";
-        _mensajeError = "";
-    }
+    private static string Clase(Partido p, Equipo equipo) =>
+        equipo.Confederacion.ToString().ToLowerInvariant() + (p.Vencedor is not null && p.Vencedor != equipo ? " pierde" : "");
 
-    private void CerrarModalEditar()
+    private static string Instancia(Partido p) => p.Fase switch
     {
-        CancelarEdicion();
-        _mostrarModalEditar = false;
-    }
-
-    private static string ResultadoPartido(Partido p)
-    {
-        if (!p.Jugado) return "Pendiente";
-        var resultado = $"{p.GolesLocal} - {p.GolesVisitante}";
-        if (p.DefinicionPenales && p.Vencedor != null)
-            return $"{resultado} ({p.Vencedor.Nombre})";
-        return resultado;
-    }
-
-    private static string GrupoFase(Partido p) =>
-        p.Fase != null ? NombreFase(p.Fase.Value) : p.Grupo?.ToString() ?? "";
-
-    private static string NombreFase(Fase fase) => fase switch
-    {
-        Fase.Dieciseisavos => "Dieciseisavos",
-        Fase.Octavos => "Octavos",
-        Fase.Cuartos => "Cuartos",
-        Fase.Semifinal => "Semifinal",
-        Fase.TercerPuesto => "3er Puesto",
-        Fase.Final => "Final",
-        _ => fase.ToString()
+        null => $"Grupo {p.Grupo}",
+        Fase.TercerPuesto => "Tercer puesto",
+        var fase => fase.ToString()!
     };
 }

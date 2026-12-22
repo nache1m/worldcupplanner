@@ -1,0 +1,78 @@
+@inject IJSRuntime JS
+@inject ILogger<SorteoEnVivo> Logger
+@implements IAsyncDisposable
+
+@* js/sorteo.js maneja este DOM mientras corre el sorteo: por eso no se vuelve a renderizar. *@
+<div class="sorteo" @ref="_raiz">
+    <section class="campo">
+        <div class="campo-dentro">
+            <h1 class="campo-titulo" data-nombre>Sorteo</h1>
+            <div class="campo-lado">
+                <p class="campo-frase" data-destino>Bombo 1</p>
+                <p class="campo-nota" data-explicacion></p>
+                <div class="botones">
+                    <button type="button" class="boton boton-principal" data-saltar>Saltar al resultado</button>
+                    <button type="button" class="boton" data-pausa>Pausar</button>
+                    <button type="button" class="boton" data-rapido aria-pressed="false">Más rápido</button>
+                </div>
+            </div>
+        </div>
+    </section>
+    <svg class="sorteo-franja" aria-hidden="true"><path pathLength="1" /></svg>
+    <section class="plata">
+        <TableroSorteo Pasos="Pasos" Oculto="true" />
+        <p class="cuenta"><span data-cuenta>0</span> de @Pasos.Count</p>
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PasoSorteo> Pasos { get; set; } = [];
+    [Parameter] public EventCallback Terminado { get; set; }
+
+    private ElementReference _raiz;
+    private IJSObjectReference? _modulo;
+    private DotNetObjectReference<SorteoEnVivo>? _yo;
+
+    protected override bool ShouldRender() => false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _yo = DotNetObjectReference.Create(this);
+            _modulo = await JS.InvokeAsync<IJSObjectReference>("import", "./js/sorteo.js");
+            await _modulo.InvokeVoidAsync("iniciar", _raiz, Pasos.Select(p => new
+            {
+                equipo = p.Equipo,
+                bombo = p.Bombo,
+                grupo = p.Grupo.ToString(),
+                descartados = p.Descartados.Select(g => g.ToString()),
+                explicacion = p.Explicacion
+            }), _yo);
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "No se pudo animar el sorteo; se muestra el resultado.");
+            await Terminado.InvokeAsync();
+        }
+    }
+
+    [JSInvokable]
+    public Task AlTerminar() => InvokeAsync(() => Terminado.InvokeAsync());
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_modulo is not null)
+            {
+                await _modulo.InvokeVoidAsync("detener");
+                await _modulo.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _yo?.Dispose();
+    }
+}

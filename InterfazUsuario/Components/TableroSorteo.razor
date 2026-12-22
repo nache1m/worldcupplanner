@@ -1,0 +1,38 @@
+@using Dominio
+
+@* La grilla de 12 grupos por 4 bombos. En celular la misma lista se lee girada: un grupo por fila. *@
+<div class="tablero @(Oculto ? "por-sortear" : "")">
+    @for (var b = 0; b < 4; b++)
+    {
+        <div class="tablero-bombo" style="--b:@b"><span>Bombo </span><b>@(b + 1)</b></div>
+    }
+    @foreach (var grupo in Enum.GetValues<Grupos>())
+    {
+        var g = (int)grupo;
+        <div class="tablero-grupo" style="--g:@g" role="group" aria-label="Grupo @grupo">
+            <div class="tablero-letra" aria-hidden="true">@grupo</div>
+            <ol>
+                @for (var b = 0; b < 4; b++)
+                {
+                    var paso = Pasos.FirstOrDefault(p => p.Grupo == grupo && p.Bombo == b);
+                    <li class="@Clase(paso)" style="--b:@b"
+                        data-casilla="@($"{grupo}{b}")"><span>@(paso?.Equipo)</span></li>
+                }
+            </ol>
+        </div>
+    }
+</div>
+<ul class="referencias" aria-label="Color de cada confederación">
+    @foreach (var c in new[] { Confederacion.UEFA, Confederacion.CONMEBOL, Confederacion.CONCACAF, Confederacion.CAF, Confederacion.AFC, Confederacion.OFC })
+    {
+        <li><i class="@c.ToString().ToLowerInvariant()"></i>@c</li>
+    }
+</ul>
+
+@code {
+    [Parameter] public IReadOnlyList<PasoSorteo> Pasos { get; set; } = [];
+    [Parameter] public bool Oculto { get; set; }
+
+    private static string Clase(PasoSorteo? paso) => paso is null ? "casilla"
+        : $"casilla {paso.Confederacion.ToString().ToLowerInvariant()}{(paso.Equipo.Split(' ').Any(p => p.Length > 10) ? " largo" : "")}";
+}

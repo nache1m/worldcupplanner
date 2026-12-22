@@ -68,6 +68,12 @@ var app = builder.Build();
 
 AsegurarUsuarioAdministradorInicial(app);
 
+if (app.Configuration.GetValue<bool>("Demo"))
+{
+    using var scope = app.Services.CreateScope();
+    CuentasDemo.Crear(scope.ServiceProvider.GetRequiredService<SqlContext>());
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);

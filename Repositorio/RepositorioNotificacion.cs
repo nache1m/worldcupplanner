@@ -30,6 +30,7 @@ public class RepositorioNotificacion : IRepositorioNotificacion
     public IEnumerable<Notificacion> ObtenerTodas()
     {
         return _context.notificaciones
+            .AsEnumerable() // En SQL, ordenar textos sin límite de largo puede esperar memoria hasta 25 segundos.
             .OrderByDescending(n => n.FechaCreacion)
             .ToList();
     }

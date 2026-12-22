@@ -46,7 +46,8 @@ public class RepositorioLogs : IRepositorioLogs
         var hastaUtc = hasta.ToUniversalTime().ToString("o");
         return _context.logs
             .Where(l => string.Compare(l.Timestamp, desdeUtc) >= 0 && string.Compare(l.Timestamp, hastaUtc) <= 0)
-            .OrderBy(l => l.Timestamp)
+            .AsEnumerable() // En SQL, ordenar textos sin límite de largo puede esperar memoria hasta 25 segundos.
+            .OrderBy(l => l.Timestamp, StringComparer.Ordinal)
             .ToList();
     }
 }

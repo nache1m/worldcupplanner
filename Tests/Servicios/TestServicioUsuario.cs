@@ -140,6 +140,29 @@ public class TestServicioUsuario
     }
 
     [TestMethod]
+    public void ActualizarUsuario_SinContrasena_ConservaLaActual()
+    {
+        _servicio.RegistrarUsuario(JuanPerez());
+
+        _servicio.ActualizarUsuario(Email, new UsuarioDto("Juan Carlos", "Perez", Email, new DateOnly(2001, 1, 1), "", Roles.Periodista));
+
+        var usuario = _servicio.IniciarSesion(Email, Password);
+        Assert.AreEqual("Juan Carlos", usuario.Nombre);
+        Assert.AreEqual(Roles.Periodista, usuario.Roles);
+    }
+
+    [TestMethod]
+    public void ActualizarUsuario_ConContrasenaNueva_LaCambia()
+    {
+        _servicio.RegistrarUsuario(JuanPerez());
+
+        _servicio.ActualizarUsuario(Email, new UsuarioDto("Juan", "Perez", Email, new DateOnly(2000, 1, 1), "NuevoPass1!", Roles.Editor));
+
+        Assert.IsNotNull(_servicio.IniciarSesion(Email, "NuevoPass1!"));
+        Assert.ThrowsException<InvalidOperationException>(() => _servicio.IniciarSesion(Email, Password));
+    }
+
+    [TestMethod]
     public void ActualizarUsuario_ConDtoNull_LanzaArgumentNullException()
     {
         Assert.ThrowsException<ArgumentNullException>(() =>

@@ -6,7 +6,7 @@ bin/
 obj/
 
 # Local data
-data/
+/data/
 
 # User-specific files
 *.user

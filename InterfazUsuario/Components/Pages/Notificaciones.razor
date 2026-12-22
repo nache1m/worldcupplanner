@@ -1,5 +1,5 @@
 @page "/notificaciones"
-
+@using System.Globalization
 @using Dominio
 @using Dtos
 @using InterfazUsuario.Controladores
@@ -8,96 +8,81 @@
 @inject ControladorNotificacion ControladorNotificacion
 @inject NavigationManager Nav
 
-<PageTitle>Notificaciones</PageTitle>
+<PageTitle>Notificaciones | WorldCup Planner 2026</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Notificaciones</h1>
-    @if (_notificaciones.Any(n => !n.Leida))
-    {
-        <button class="btn btn-primary" @onclick="MarcarTodasComoLeidas">Marcar todas como leidas</button>
-    }
-</div>
+<section class="campo">
+    <div class="campo-dentro campo-bajo">
+        <h1 class="campo-titulo campo-titulo-frase" tabindex="-1" @ref="_titulo">@(SinLeer == 0 ? "Todo leído" : $"{SinLeer} sin leer")</h1>
+        <div class="campo-lado">
+            <p class="campo-frase">@(_avisos.Count == 0 ? "Cada resultado que se cargue va a aparecer acá." : "Un aviso por cada resultado cargado.")</p>
+            @if (SinLeer > 0)
+            {
+                <div class="botones"><button type="button" class="boton boton-principal" disabled="@_ocupado" @onclick="MarcarTodas">@(_ocupado ? "Marcando…" : "Marcar todo como leído")</button></div>
+            }
+            @if (_mensajeError != "") { <p class="error" role="alert">@_mensajeError</p> }
+        </div>
+    </div>
+</section>
 
-@if (!string.IsNullOrWhiteSpace(_mensajeError))
+@if (_avisos.Count > 0)
 {
-    <div class="alert alert-danger">@_mensajeError</div>
-}
-
-@if (!_notificaciones.Any())
-{
-    <div class="alert alert-info">No hay notificaciones para mostrar.</div>
-}
-else
-{
-    <table class="table">
-        <thead>
-        <tr>
-            <th>Fecha</th>
-            <th>Mensaje</th>
-            <th>Estado</th>
-            <th>Acciones</th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach (var notificacion in _notificaciones)
+    <section class="plata">
+        @foreach (var dia in _avisos.Take(_mostrados).GroupBy(a => a.FechaCreacion.Date))
         {
-            <tr class="@(notificacion.Leida ? "" : "table-warning")">
-                <td>@notificacion.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</td>
-                <td>@notificacion.Mensaje</td>
-                <td>@(notificacion.Leida ? "Leida" : "Pendiente")</td>
-                <td>
-                    @if (!notificacion.Leida)
+            <section class="dia" @key="dia.Key">
+                <h2>@dia.Key.ToString("dddd", Es) <span>@dia.Key.ToString("d 'de' MMMM", Es)</span></h2>
+                <ul class="filas filas-avisos">
+                    @foreach (var a in dia)
                     {
-                        <button class="btn btn-sm btn-primary" @onclick="() => MarcarComoLeida(notificacion.Id)">
-                            Marcar como leida
-                        </button>
+                        <li class="fila @(a.Leida ? "" : "sin-leer")" @key="a.Id">
+                            <small>@a.FechaCreacion.ToString("HH:mm")</small>
+                            <span>@a.Mensaje.Replace("Se cargo el resultado de ", "")</span>
+                            @if (!a.Leida)
+                            {
+                                <button type="button" class="boton" disabled="@_ocupado" @onclick="() => Marcar(a)">Marcar leído</button>
+                            }
+                        </li>
                     }
-                </td>
-            </tr>
+                </ul>
+            </section>
         }
-        </tbody>
-    </table>
+        @if (_avisos.Count > _mostrados)
+        {
+            <div class="botones mas"><button type="button" class="boton" @onclick="() => _mostrados += Tanda">Ver más</button></div>
+        }
+    </section>
 }
 
 @code {
-    private List<NotificacionDto> _notificaciones = new();
-    private Usuario? _usuarioActual;
+    private const int Tanda = 100;
+    private static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-UY");
+
+    private List<NotificacionDto> _avisos = [];
+    private ElementReference _titulo;
+    private int _mostrados = Tanda;
+    private bool _ocupado;
     private string _mensajeError = "";
+
+    private int SinLeer => _avisos.Count(a => !a.Leida);
 
     protected override void OnInitialized()
     {
-        _usuarioActual = LogicaSesion.ObtenerUsuarioActual();
-
-        if (_usuarioActual is null)
-        {
-            Nav.NavigateTo("/login");
-            return;
-        }
-
-        if (!_usuarioActual.Roles.HasFlag(Roles.Periodista))
+        if (LogicaSesion.ObtenerUsuarioActual() is not { } usuario || !usuario.Roles.HasFlag(Roles.Periodista))
         {
             Nav.NavigateTo("/");
             return;
         }
-
-        CargarNotificaciones();
+        _avisos = ControladorNotificacion.ObtenerNotificacionesUsuarioActual().ToList();
     }
 
-    private void CargarNotificaciones()
+    // Se actualiza acá, sin volver a pedir la lista: cada pedido deja una entrada en la auditoría.
+    private async Task Marcar(NotificacionDto aviso)
     {
-        if (_usuarioActual is null) return;
-
-        _notificaciones = ControladorNotificacion.ObtenerNotificacionesUsuarioActual().ToList();
-    }
-
-    private void MarcarComoLeida(int id)
-    {
-        if (_usuarioActual is null) return;
-
         try
         {
-            ControladorNotificacion.MarcarComoLeida(id);
-            CargarNotificaciones();
+            ControladorNotificacion.MarcarComoLeida(aviso.Id);
+            aviso.Leida = true;
+            await _titulo.FocusAsync(preventScroll: true);
         }
         catch (Exception ex)
         {
@@ -105,18 +90,26 @@ else
         }
     }
 
-    private void MarcarTodasComoLeidas()
+    private async Task MarcarTodas()
     {
-        if (_usuarioActual is null) return;
-
+        if (_ocupado) return;
+        _ocupado = true;
+        _mensajeError = "";
+        StateHasChanged();
+        await Task.Yield();
         try
         {
             ControladorNotificacion.MarcarTodasComoLeidas();
-            CargarNotificaciones();
+            _avisos.ForEach(a => a.Leida = true);
+            await _titulo.FocusAsync();
         }
         catch (Exception ex)
         {
             _mensajeError = ex.Message;
+        }
+        finally
+        {
+            _ocupado = false;
         }
     }
 }

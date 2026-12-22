@@ -1,0 +1,145 @@
+@using Dominio
+@inject IJSRuntime JS
+@inject ILogger<Llaves> Logger
+@implements IAsyncDisposable
+
+@* js/llaves.js decide qué se ve de cada partido (data-ver): 0 sin equipos, 1 con equipos, 2 con resultado. *@
+<div class="llaves @(_crear ? "creando" : "")" @ref="_raiz">
+    @for (var r = 0; r < Rondas.Length; r++)
+    {
+        var ronda = r;
+        <section class="ronda" data-ronda="@r" style="--r:@r">
+            <h2>@Nombres[r]</h2>
+            @if (r < RondasLlaves.Final)
+            {
+                <span class="ronda-espejo" aria-hidden="true">@Nombres[r]</span>
+            }
+            <ol>
+                @for (var i = 0; i < Rondas[r].Length; i++)
+                {
+                    var partido = Rondas[ronda][i];
+                    <li class="cruce @(ronda < RondasLlaves.Final ? "" : i == 0 ? "cruce-final" : "cruce-tercero")"
+                        style="@Lugar(ronda, i)" data-ver="@Ver(ronda)">
+                        @if (ronda == RondasLlaves.Final && i == 1)
+                        {
+                            <h3>Tercer puesto</h3>
+                        }
+                        <button type="button" tabindex="0" class="@(EsDerecha(ronda, i) ? "derecha" : "")">
+                            @Equipo(partido, partido?.EquipoLocal, partido?.GolesLocal)
+                            @Equipo(partido, partido?.EquipoVisitante, partido?.GolesVisitante)
+                            @if (partido != null)
+                            {
+                                <small>@partido.Fecha.ToString("dd/MM HH:mm"), @partido.Estadio.Nombre</small>
+                            }
+                        </button>
+                    </li>
+                }
+            </ol>
+        </section>
+    }
+    <svg class="llaves-franjas" aria-hidden="true"></svg>
+</div>
+<p class="llaves-ayuda">
+    Tocá un partido para ver la fecha y el estadio.
+    @if (Rondas.Any(r => r.Any(p => p is { DefinicionPenales: true })))
+    {
+        <text>La p marca a quien ganó por penales.</text>
+    }
+</p>
+
+@code {
+    public static readonly string[] Nombres = ["Dieciseisavos", "Octavos", "Cuartos", "Semifinales", "Final"];
+
+    [Parameter, EditorRequired] public Partido?[][] Rondas { get; set; } = [];
+    [Parameter] public int Ronda { get; set; }
+    [Parameter] public int Ultima { get; set; }
+
+    /// <summary>Al aparecer, arma los dieciseisavos con la animación de la pelota.</summary>
+    [Parameter] public bool Crear { get; set; }
+
+    /// <summary>Avisa cuando la ronda pedida terminó de aparecer.</summary>
+    [Parameter] public EventCallback<int> Llego { get; set; }
+
+    private ElementReference _raiz;
+    private IJSObjectReference? _modulo;
+    private (int Ronda, int Ultima) _pedida;
+
+    // Mientras JS maneja data-ver, Blazor repite siempre el valor inicial para no pisarlo.
+    private (int Ronda, int Ultima)? _inicial;
+    private bool _crear;
+    private bool _cerrada;
+
+    protected override void OnInitialized()
+    {
+        _inicial = _pedida = (Ronda, Ultima);
+        _crear = Crear;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+            {
+                _modulo = await JS.InvokeAsync<IJSObjectReference>("import", "./js/llaves.js");
+                await _modulo.InvokeVoidAsync("iniciar", _raiz, _inicial!.Value.Ronda, _inicial.Value.Ultima, _crear);
+                if (_crear) await Avisar(0);
+            }
+
+            if (_pedida == (Ronda, Ultima) || (_modulo is null && _inicial is not null)) return;
+
+            _pedida = (Ronda, Ultima);
+            var ronda = Ronda;
+            if (_modulo is not null) await _modulo.InvokeVoidAsync("ir", ronda, Ultima);
+            await Avisar(ronda);
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "No se pudieron animar las llaves; se muestran sin animación.");
+            _modulo = null;
+            _inicial = null;
+            _crear = false;
+            StateHasChanged();
+            await Avisar(Ronda);
+        }
+    }
+
+    // Una animación cortada porque el componente se fue ya no le importa a la página.
+    private Task Avisar(int ronda) => _cerrada ? Task.CompletedTask : Llego.InvokeAsync(ronda);
+
+    private int Ver(int ronda)
+    {
+        if (_crear) return 0;
+        var (actual, ultima) = _inicial ?? (Ronda, Ultima);
+        return ronda > actual ? 0 : ronda < actual || actual == ultima ? 2 : 1;
+    }
+
+    private static bool EsDerecha(int ronda, int i) => ronda < RondasLlaves.Final && i >= 8 >> ronda;
+
+    // Cuadro de escritorio: mitad izquierda y mitad derecha en espejo, 16 medias filas por lado.
+    private static string Lugar(int ronda, int i)
+    {
+        if (ronda == RondasLlaves.Final) return $"--i:{i}";
+        var porLado = 8 >> ronda;
+        var alto = 16 / porLado;
+        return $"--i:{i};--col:{(i < porLado ? ronda + 1 : 9 - ronda)};--fila:{i % porLado * alto + 2};--alto:{alto}";
+    }
+
+    private static RenderFragment Equipo(Partido? partido, Equipo? equipo, int? goles) =>
+        @<span class="equipo @(equipo?.Confederacion.ToString().ToLowerInvariant()) @(partido?.Vencedor == null ? "" : partido.Vencedor == equipo ? "gana" : "pierde")"><span>@equipo?.Nombre</span> <b>@goles@(partido is { DefinicionPenales: true } && partido.Vencedor == equipo ? " p" : "")</b></span>;
+
+    public async ValueTask DisposeAsync()
+    {
+        _cerrada = true;
+        try
+        {
+            if (_modulo is not null)
+            {
+                await _modulo.InvokeVoidAsync("detener");
+                await _modulo.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+    }
+}

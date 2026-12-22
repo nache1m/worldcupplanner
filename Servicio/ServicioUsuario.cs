@@ -7,6 +7,9 @@ namespace Servicio;
 
 public class ServicioUsuario: IServicioUsuario
 {
+    // Solo para pasar la validación del constructor de Usuario; nunca se guarda.
+    private const string ContrasenaProvisoria = "Provisoria-1";
+
     private readonly IRepositorioUsuario _repositorioUsuario;
     private readonly IServicioLogs? _servicioLogs;
     private Usuario? usuarioLogeado;
@@ -71,7 +74,14 @@ public class ServicioUsuario: IServicioUsuario
         if (usuarioDto is null)
             throw new ArgumentNullException(nameof(usuarioDto));
 
-        var usuarioActualizado = usuarioDto.ToUsuario();
+        // Sin contraseña nueva se conserva la guardada: ya está cifrada y volver a cifrarla dejaría al usuario sin acceso.
+        var contrasenaGuardada = string.IsNullOrEmpty(usuarioDto.Contrasena)
+            ? _repositorioUsuario.ObtenerPorEmail(emailActual)?.Contrasena
+            : null;
+        var usuarioActualizado = new Usuario(usuarioDto.Nombre, usuarioDto.Apellido, usuarioDto.Email,
+            usuarioDto.FechaNacimiento, contrasenaGuardada is null ? usuarioDto.Contrasena : ContrasenaProvisoria, usuarioDto.Roles);
+        if (contrasenaGuardada is not null)
+            usuarioActualizado.Contrasena = contrasenaGuardada;
 
         _repositorioUsuario.Actualizar(emailActual, usuarioActualizado);
         _servicioLogs?.RegistrarAccion(

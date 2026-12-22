@@ -6,7 +6,7 @@
     <Found Context="routeData">
         @{
             var pageName = routeData.PageType.Name;
-            if (!LogicaSesion.EsUsuarioActivoSync() && !string.Equals(pageName, "Login", StringComparison.OrdinalIgnoreCase))
+            if (!LogicaSesion.EsUsuarioActivoSync() && pageName is not ("Login" or "Error"))
             {
                 Navegacion.NavigateTo("/login");
             }
@@ -19,7 +19,7 @@
                 Navegacion.NavigateTo("/");
             }
         }
-        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)"/>
+        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.TableroLayout)"/>
         <FocusOnNavigate RouteData="routeData" Selector="h1"/>
     </Found>
 </Router>
@@ -27,7 +27,8 @@
 @code {
     private static bool EsPaginaPermitidaParaPeriodista(string pageName)
     {
-        return string.Equals(pageName, "Home", StringComparison.OrdinalIgnoreCase)
+        return pageName == "Error"
+               || string.Equals(pageName, "Home", StringComparison.OrdinalIgnoreCase)
                || string.Equals(pageName, "Equipos", StringComparison.OrdinalIgnoreCase)
                || string.Equals(pageName, "Partidos", StringComparison.OrdinalIgnoreCase)
                || string.Equals(pageName, "Fixture", StringComparison.OrdinalIgnoreCase)

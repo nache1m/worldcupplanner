@@ -1,0 +1,89 @@
+@inherits LayoutComponentBase
+@using InterfazUsuario.Data
+@using Microsoft.AspNetCore.Components.Sections
+@inject LogicaSesion LogicaSesion
+@inject NavigationManager Nav
+@implements IDisposable
+
+<div class="wp">
+    <a class="wp-saltar" href="@(Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0])#contenido">Ir al contenido</a>
+    <header class="wp-nav">
+        <a class="wp-marca" href="">WorldCup Planner 2026</a>
+        @if (!LogicaSesion.EsUsuarioActivoSync())
+        {
+            <SectionOutlet SectionName="cuenta"/>
+        }
+        else
+        {
+        <nav class="wp-nav-principal" aria-label="Principal">
+            @foreach (var (texto, ruta) in _principales)
+            {
+                <NavLink href="@ruta" Match="@(ruta == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)" aria-current="@Actual(ruta)">@texto</NavLink>
+            }
+        </nav>
+        <details class="wp-menu">
+            <summary>Menú</summary>
+            <nav aria-label="Todas las secciones">
+                <div class="wp-menu-principales">
+                    @foreach (var (texto, ruta) in _principales)
+                    {
+                        <a href="@ruta">@texto</a>
+                    }
+                </div>
+                @foreach (var (texto, ruta) in _secundarias)
+                {
+                    <a href="@ruta">@texto</a>
+                }
+                <button type="button" @onclick="CerrarSesion">Salir</button>
+            </nav>
+        </details>
+        }
+    </header>
+    <main id="contenido">@Body</main>
+</div>
+
+<div id="blazor-error-ui">
+    Algo falló en la página.
+    <a href="" class="reload">Volver a cargar</a>
+    <a class="dismiss">Cerrar</a>
+</div>
+
+@code {
+    private readonly List<(string Texto, string Ruta)> _principales = [];
+    private readonly List<(string Texto, string Ruta)> _secundarias = [];
+
+    protected override void OnInitialized()
+    {
+        ArmarMenu();
+        LogicaSesion.SesionCambiada += OnSesionCambiada;
+    }
+
+    private void ArmarMenu()
+    {
+        var esAdmin = LogicaSesion.EsUsuarioSync("Administrador");
+        var esPeriodista = LogicaSesion.EsUsuarioExclusivoSync("Periodista");
+
+        _principales.Clear();
+        _secundarias.Clear();
+        _principales.AddRange([("Inicio", ""), ("Fixture", "fixture"), ("Partidos", "partidos"), ("Equipos", "equipos")]);
+        if (esAdmin) _principales.Add(("Estadios", "estadios"));
+
+        if (esPeriodista) _secundarias.Add(("Notificaciones", "notificaciones"));
+        if (esAdmin) _secundarias.Add(("Usuarios", "usuarios"));
+        if (!esPeriodista) _secundarias.AddRange([("Importar equipos", "importar"), ("Auditoría", "logs")]);
+        if (esAdmin) _secundarias.Add(("Exportar", "exportacion"));
+        if (LogicaSesion.EsUsuarioSync("Editor") && !esAdmin) _secundarias.Add(("Mi cuenta", "mi-cuenta"));
+    }
+
+    private string? Actual(string ruta) => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0] == ruta ? "page" : null;
+
+    private void OnSesionCambiada() => InvokeAsync(() => { ArmarMenu(); StateHasChanged(); });
+
+    private async Task CerrarSesion()
+    {
+        await LogicaSesion.CerrarSesion();
+        Nav.NavigateTo("/login");
+    }
+
+    public void Dispose() => LogicaSesion.SesionCambiada -= OnSesionCambiada;
+}

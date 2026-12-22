@@ -1,13 +1,11 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <base href="/"/>
-    <link rel="stylesheet" href="bootstrap/bootstrap.min.css"/>
-    <link rel="stylesheet" href="app.css"/>
-    <link rel="stylesheet" href="InterfazUsuario.styles.css"/>
+    <link rel="stylesheet" href="tablero.css"/>
     <link rel="icon" type="image/png" href="favicon.png"/>
     <HeadOutlet @rendermode="InteractiveServer"/>
 </head>
@@ -24,6 +22,9 @@
         document.body.removeChild(link);
     };
 </script>
+<script src="lib/gsap/gsap.min.js"></script>
+@* GSAP redondea los píxeles: las franjas, que se trazan de 1 a 0, aparecerían enteras de golpe. *@
+<script>gsap.defaults({ autoRound: false });</script>
 <script src="_framework/blazor.web.js"></script>
 </body>
 

@@ -4,408 +4,301 @@
 @using Dominio
 @using InterfazUsuario.Controladores
 @using Servicio
+@using Servicio.Interfaces
 @inject ServicioFixture ServicioFixture
 @inject ServicioCruces ServicioCruces
 @inject ServicioGrupo ServicioGrupo
 @inject ServicioPartido ServicioPartido
 @inject ServicioEstadisticas ServicioEstadisticas
-@inject ServicioSimulacion ServicioSimulacion
+@inject ServicioEquipo ServicioEquipo
+@inject IServicioEstadio ServicioEstadio
 @inject InterfazUsuario.Data.LogicaSesion LogicaSesion
 @inject ControladorPartido ControladorPartido
 
+<PageTitle>Fixture y cruces | WorldCup Planner 2026</PageTitle>
 
-<PageTitle>Fixture y Cruces</PageTitle>
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1>Fixture y Cruces</h1>
-        @if (hayFixtureGenerado && _parametros is not null)
-        {
-            <div class="d-flex flex-wrap gap-2 mt-1">
-                <span class="badge bg-secondary">Motor de simulación: @_parametros.MotorSimulacion</span>
-                <span class="badge bg-secondary">Semilla: @_parametros.SemillaFixture</span>
-                <span class="badge bg-secondary">Inicio: @_parametros.FechaInicioTorneo.ToString("dd/MM/yyyy")</span>
-                <span class="badge bg-secondary">Máx. partidos/día: @_parametros.MaxPartidosPorDia</span>
-                <span class="badge bg-secondary">Días entre jornadas: @_parametros.SeparacionEntreFechas</span>
-            </div>
-        }
-    </div>
-    @if (!EsPeriodista())
-    {
-        <div class="d-flex gap-2">
-            @if (!hayFixtureGenerado)
-            {
-                <button class="btn btn-primary" @onclick="AbrirModalGenerar">Generar Fixture</button>
-            }
-            @if (hayFixtureCompleto && !TorneoTerminado())
-            {
-                <button class="btn btn-warning" @onclick="AbrirModalSimularTorneo">Simular torneo</button>
-            }
-            @if (HaySiguienteRondaPorGenerar())
-            {
-                <button class="btn btn-primary" @onclick="GenerarSiguienteFase">Generar siguiente fase</button>
-            }
-            @if (hayFixtureGenerado)
-            {
-                <button class="btn btn-outline-danger" @onclick="EliminarFixture">Eliminar Fixture</button>
-            }
-        </div>
-    }
-</div>
-
-@if (!string.IsNullOrWhiteSpace(_mensajeError))
+@if (_sorteando)
 {
-    <div class="alert alert-danger">@_mensajeError</div>
-}
-
-@if (!string.IsNullOrWhiteSpace(_mensajeExito))
-{
-    <div class="alert alert-success">@_mensajeExito</div>
-}
-
-@if (_mostrarModalGenerar)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Generar Fixture</h5>
-                    <button type="button" class="btn-close" @onclick="CerrarModalGenerar"></button>
-                </div>
-                <div class="modal-body">
-                    @if (!string.IsNullOrWhiteSpace(_mensajeErrorModal))
-                    {
-                        <div class="alert alert-danger">@_mensajeErrorModal</div>
-                    }
-                    <label class="form-label mb-1">Semilla</label>
-                    <input class="form-control mb-2" type="number" @bind="_semilla"/>
-                    <label class="form-label mb-1">Fecha de inicio</label>
-                    <input class="form-control mb-2" type="date" @bind="_fechaInicio"/>
-                    <label class="form-label mb-1">Máximo de partidos por día</label>
-                    <input class="form-control mb-2" type="number" min="1" @bind="_maxPartidosPorDia"/>
-                    <label class="form-label mb-1">Días entre jornadas</label>
-                    <input class="form-control mb-2" type="number" min="1" @bind="_separacionEntreFechas"/>
-                    <label class="form-label mb-1">Motor de simulación</label>
-                    <select class="form-select mb-2" @bind="_motorSimulacion">
-                        @foreach (var motor in ServicioFixture.ObtenerMotoresDisponibles())
-                        {
-                            <option value="@motor">@motor</option>
-                        }
-                    </select>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="CerrarModalGenerar">Cancelar</button>
-                    <button class="btn btn-primary" @onclick="GenerarFixture">Generar</button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
-
-@if (_mostrarModalCruces)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Generar Cruces</h5>
-                    <button type="button" class="btn-close" @onclick="() => _mostrarModalCruces = false"></button>
-                </div>
-                <div class="modal-body">
-                    @if (!string.IsNullOrWhiteSpace(_mensajeErrorModal))
-                    {
-                        <div class="alert alert-danger">@_mensajeErrorModal</div>
-                    }
-                    <label class="form-label mb-1">Semilla de cruces</label>
-                    <input class="form-control mb-2" type="number" @bind="_semillaCruces"/>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="() => _mostrarModalCruces = false">Cancelar</button>
-                    <button class="btn btn-success" @onclick="GenerarCruces">Generar</button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
-
-@if (_mostrarModalSimularTorneo)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Simular torneo</h5>
-                    <button type="button" class="btn-close" disabled="@_simulandoTorneo"
-                            @onclick="() => _mostrarModalSimularTorneo = false"></button>
-                </div>
-                <div class="modal-body">
-                    @if (!string.IsNullOrWhiteSpace(_mensajeErrorModal))
-                    {
-                        <div class="alert alert-danger">@_mensajeErrorModal</div>
-                    }
-                    <p class="text-muted">Se simularán todos los partidos y se generarán todas las fases hasta la
-                        final.</p>
-                    <label class="form-label mb-1">Semilla</label>
-                    <input class="form-control mb-2" type="number" @bind="_semillaTorneo"/>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" disabled="@_simulandoTorneo"
-                            @onclick="() => _mostrarModalSimularTorneo = false">Cancelar
-                    </button>
-                    <button class="btn btn-warning" @onclick="SimularTorneo" disabled="@_simulandoTorneo">
-                        @if (_simulandoTorneo)
-                        {
-                            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-                            <span>Simulando...</span>
-                        }
-                        else
-                        {
-                            <span>Simular</span>
-                        }
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
-
-@if (!hayFixtureGenerado)
-{
-    <div class="text-muted">No hay fixture generado aún.</div>
+    <SorteoEnVivo Pasos="_pasos" Terminado="TerminarSorteo" />
     return;
 }
 
-<ul class="nav nav-tabs mb-3">
-    <li class="nav-item">
-        <button class="nav-link @(_tabActiva == "grupos" ? "active" : "")" @onclick='() => _tabActiva = "grupos"'>Fase
-            de Grupos
-        </button>
-    </li>
-    @if (HayCrucesGenerados())
-    {
-        <li class="nav-item">
-            <button class="nav-link @(_tabActiva == "segunda" ? "active" : "")" @onclick='() => _tabActiva = "segunda"'>
-                Segunda Fase
-            </button>
-        </li>
-    }
-</ul>
-
-@if (_tabActiva == "grupos")
-{
-    <div class="row g-3">
-        @foreach (var grupo in grupos.OrderBy(g => g.Nombre))
+<section class="campo @(EnLlaves ? "campo-llaves" : "")">
+    <div class="campo-dentro">
+        @if (!hayFixtureGenerado)
         {
-            var partidosGrupo = partidos
-                .Where(p => p.Grupo == grupo.Nombre)
-                .OrderBy(p => p.Fecha)
-                .ToList();
+            <div class="campo-texto">
+                <h1 class="campo-titulo campo-titulo-frase">48 equipos, 12 grupos</h1>
+                @if (EsPeriodista())
+                {
+                    <p class="campo-frase">Todavía no se sorteó el fixture.</p>
+                }
+                else if (_cantidadEquipos != 48)
+                {
+                    <p class="campo-frase">Hay @_cantidadEquipos de 48 equipos. <a href="equipos">Completar equipos</a></p>
+                }
+                else if (_cantidadEstadios < 4)
+                {
+                    <p class="campo-frase">Hay @_cantidadEstadios de 4 estadios como mínimo.
+                        @if (LogicaSesion.EsUsuarioSync("Administrador")) { <a href="estadios">Agregar estadios</a> }
+                    </p>
+                }
+                else
+                {
+                    <p class="campo-frase">La misma semilla repite siempre el mismo sorteo.</p>
+                }
+            </div>
+            @if (!EsPeriodista())
+            {
+                <EditForm Model="this" OnSubmit="GenerarFixture" class="formulario">
+                    <label>Semilla<input type="number" required @bind="_semilla"/></label>
+                    <label>Fecha de inicio<input type="date" required @bind="_fechaInicio"/></label>
+                    <label>Máximo de partidos por día<input type="number" min="1" required @bind="_maxPartidosPorDia"/></label>
+                    <label>Días entre jornadas<input type="number" min="1" required @bind="_separacionEntreFechas"/></label>
+                    <label>Motor de simulación
+                        <select @bind="_motorSimulacion">
+                            @foreach (var motor in ServicioFixture.ObtenerMotoresDisponibles())
+                            {
+                                <option value="@motor">@motor</option>
+                            }
+                        </select>
+                    </label>
+                    <button class="boton boton-principal" disabled="@(_cantidadEquipos != 48 || _cantidadEstadios < 4)">Generar fixture</button>
+                    @MensajeError
+                </EditForm>
+            }
+        }
+        else
+        {
+            <div class="campo-texto">
+                <h1 class="campo-titulo campo-titulo-frase" style="--n:@(Titulo.Length + (HayCampeon ? 2 : 0))" tabindex="-1" @ref="_titulo">@Titulo@if (HayCampeon) {<img class="copa" src="copa.svg" alt="">}</h1>
+                @if (_parametros is not null && !EnLlaves)
+                {
+                    <p class="campo-nota">Semilla @_parametros.SemillaFixture, motor @_parametros.MotorSimulacion.ToLower(). Empieza el @_parametros.FechaInicioTorneo.ToString("dd/MM/yyyy"), con hasta @_parametros.MaxPartidosPorDia partidos por día y @_parametros.SeparacionEntreFechas días entre jornadas.</p>
+                }
+            </div>
+            <div class="campo-lado">
+                @if (_panel is Panel.Simular or Panel.Cruces)
+                {
+                    <EditForm Model="this" OnSubmit="ConfirmarPanel" class="formulario formulario-corto">
+                        <p class="campo-frase">@(_panel == Panel.Simular ? "Se juegan todos los partidos hasta la final." : "Se arman los dieciseisavos.")</p>
+                        <label>Semilla<input type="number" required disabled="@_simulandoTorneo" @bind="_semillaPanel"/></label>
+                        <div class="botones">
+                            <button class="boton boton-principal" disabled="@_simulandoTorneo">
+                                @(_simulandoTorneo ? "Simulando…" : _panel == Panel.Simular ? "Simular torneo" : "Generar cruces")
+                            </button>
+                            <button type="button" class="boton" disabled="@_simulandoTorneo" @onclick="() => AbrirPanel(Panel.Ninguno)">Cancelar</button>
+                        </div>
+                    </EditForm>
+                }
+                else if (_panel == Panel.Eliminar)
+                {
+                    <p class="campo-frase">Se borran los grupos, los partidos y todos los resultados.</p>
+                    <div class="botones">
+                        <button type="button" class="boton boton-principal" @onclick="EliminarFixture">Eliminar fixture</button>
+                        <button type="button" class="boton" @onclick="() => AbrirPanel(Panel.Ninguno)">Cancelar</button>
+                    </div>
+                }
+                else
+                {
+                    <p class="campo-frase" role="status">@(_mensajeExito != "" ? _mensajeExito : EnLlaves ? FraseRonda : ProximoPaso)</p>
+                    @if (EnLlaves)
+                    {
+                        <div class="botones">
+                            @if (_rondaVista < _ultimaRonda)
+                            {
+                                <button type="button" class="boton boton-principal" disabled="@(_ronda == _ultimaRonda)" @onclick="() => IrARonda(_ronda + 1)">@TextoAvance</button>
+                            }
+                            @if (_ronda > 0)
+                            {
+                                <button type="button" class="boton" @onclick="() => IrARonda(_ronda - 1)">Ronda anterior</button>
+                            }
+                            @if (_ultimaRonda == RondasLlaves.Campeon && _ronda < RondasLlaves.Final)
+                            {
+                                <button type="button" class="boton" @onclick="() => IrARonda(_ultimaRonda)">Saltar al campeón</button>
+                            }
+                        </div>
+                    }
+                    @if (!EsPeriodista() && (!EnLlaves || _rondaVista == _ultimaRonda))
+                    {
+                        <div class="botones">
+                            @if (HaySiguienteRondaPorGenerar())
+                            {
+                                <button type="button" class="boton boton-principal" @onclick="GenerarSiguienteFase">Generar siguiente fase</button>
+                            }
+                            @if (hayFixtureCompleto && !TorneoTerminado())
+                            {
+                                <button type="button" class="boton @(HaySiguienteRondaPorGenerar() ? "" : "boton-principal")" @onclick="() => AbrirPanel(Panel.Simular)">Simular torneo</button>
+                            }
+                            <button type="button" class="boton" @onclick="() => AbrirPanel(Panel.Eliminar)">Eliminar fixture</button>
+                        </div>
+                    }
+                }
+                @MensajeError
+            </div>
+        }
+    </div>
+</section>
 
-            <div class="col-md-6">
-                <div class="card h-100">
-                    <div class="card-header fw-bold">Grupo @grupo.Nombre</div>
-                    <div class="card-body p-0">
-                        <table class="table table-sm mb-0">
-                            <thead class="table-light">
+<section class="plata">
+    @if (hayFixtureGenerado)
+    {
+        <div class="solapas" role="group" aria-label="Vista del fixture">
+            <button type="button" aria-pressed="@Si(_tabActiva == "sorteo")" @onclick='() => VerSolapa("sorteo")'>Sorteo</button>
+            <button type="button" aria-pressed="@Si(_tabActiva == "grupos")" @onclick='() => VerSolapa("grupos")'>Tablas y partidos</button>
+            @if (HayCrucesGenerados())
+            {
+                <button type="button" aria-pressed="@Si(_tabActiva == "segunda")" @onclick='() => VerSolapa("segunda")'>Llaves</button>
+            }
+            @if (EnLlaves)
+            {
+                <button type="button" class="solapas-accion" disabled="@_creando" @onclick="VerLlaves">Ver las llaves de nuevo</button>
+            }
+            @if (_tabActiva == "sorteo" && hayFixtureCompleto)
+            {
+                <button type="button" class="solapas-accion" @onclick="VerSorteo">Ver el sorteo de nuevo</button>
+            }
+        </div>
+    }
+
+    @if (!hayFixtureGenerado || _tabActiva == "sorteo")
+    {
+        <TableroSorteo Pasos="_pasos" />
+    }
+    else if (_tabActiva == "grupos")
+    {
+        <div class="grupos">
+            @foreach (var grupo in grupos.OrderBy(g => g.Nombre))
+            {
+                var filas = grupo.Equipos
+                    .Select(e => (Equipo: e, Est: ServicioEstadisticas.ObtenerEstadisticas(e, grupo.Nombre)))
+                    .OrderByDescending(f => f.Est.Puntos);
+                <article class="grupo">
+                    <h2>Grupo @grupo.Nombre</h2>
+                    <div class="grupo-tabla">
+                        <table>
+                            <thead>
                             <tr>
-                                <th>Equipo</th>
-                                <th class="text-center">PTS</th>
-                                <th class="text-center">PJ</th>
-                                <th class="text-center">PG</th>
-                                <th class="text-center">PE</th>
-                                <th class="text-center">PP</th>
-                                <th class="text-center">GF</th>
-                                <th class="text-center">GC</th>
-                                <th class="text-center">DG</th>
+                                <th scope="col">Equipo</th>
+                                <th scope="col"><abbr title="Puntos">PTS</abbr></th>
+                                <th scope="col"><abbr title="Partidos jugados">PJ</abbr></th>
+                                <th scope="col"><abbr title="Ganados">PG</abbr></th>
+                                <th scope="col"><abbr title="Empatados">PE</abbr></th>
+                                <th scope="col"><abbr title="Perdidos">PP</abbr></th>
+                                <th scope="col"><abbr title="Goles a favor">GF</abbr></th>
+                                <th scope="col"><abbr title="Goles en contra">GC</abbr></th>
+                                <th scope="col"><abbr title="Diferencia de goles">DG</abbr></th>
                             </tr>
                             </thead>
                             <tbody>
-                            @foreach (var equipo in grupo.Equipos
-                                          .OrderByDescending(e => ServicioEstadisticas.ObtenerEstadisticas(e, grupo.Nombre).Puntos))
+                            @foreach (var (equipo, est) in filas)
                             {
-                                var estadisticas = ServicioEstadisticas.ObtenerEstadisticas(equipo, grupo.Nombre);
                                 <tr>
-                                    <td>@equipo.Nombre</td>
-                                    <td class="text-center fw-bold">@estadisticas.Puntos</td>
-                                    <td class="text-center">@estadisticas.PartidosJugados</td>
-                                    <td class="text-center">@estadisticas.PartidosGanados</td>
-                                    <td class="text-center">@estadisticas.PartidosEmpatados</td>
-                                    <td class="text-center">@estadisticas.PartidosPerdidos</td>
-                                    <td class="text-center">@estadisticas.GolesFavor</td>
-                                    <td class="text-center">@estadisticas.GolesContra</td>
-                                    <td class="text-center">@estadisticas.DiferenciaGoles</td>
+                                    <th scope="row"><i class="@equipo.Confederacion.ToString().ToLowerInvariant()" title="@equipo.Confederacion"></i>@equipo.Nombre</th>
+                                    <td>@est.Puntos</td>
+                                    <td>@est.PartidosJugados</td>
+                                    <td>@est.PartidosGanados</td>
+                                    <td>@est.PartidosEmpatados</td>
+                                    <td>@est.PartidosPerdidos</td>
+                                    <td>@est.GolesFavor</td>
+                                    <td>@est.GolesContra</td>
+                                    <td>@est.DiferenciaGoles</td>
                                 </tr>
                             }
                             </tbody>
                         </table>
-
-                        @if (partidosGrupo.Any())
-                        {
-                            <div class="px-3 pt-2 pb-1">
-                                <p class="fw-semibold mb-1 small">Partidos</p>
-                                @foreach (var p in partidosGrupo)
-                                {
-                                    <div class="small border-bottom py-1"
-                                         style="display:grid; grid-template-columns: 90px 1fr auto 1fr 140px; align-items:center; gap: 4px;">
-                                        <span class="text-muted text-nowrap">@p.Fecha.ToString("dd/MM HH:mm")</span>
-                                        <span class="text-end text-nowrap">@p.EquipoLocal.Nombre</span>
-                                        <span
-                                            class="fw-bold text-nowrap text-center px-1">@(p.Jugado ? $"{p.GolesLocal} - {p.GolesVisitante}" : "vs")</span>
-                                        <span class="text-nowrap">@p.EquipoVisitante.Nombre</span>
-                                        <span class="text-muted text-end text-nowrap">@p.Estadio.Nombre</span>
-                                    </div>
-                                }
-                            </div>
-                        }
                     </div>
-                </div>
-            </div>
-        }
-    </div>
-}
-
-@if (_tabActiva == "segunda" && HayCrucesGenerados())
-{
-    var todos16 = ServicioCruces.ObtenerCrucesPorFase(Fase.Dieciseisavos).ToList();
-        var todos8 = ServicioCruces.ObtenerCrucesPorFase(Fase.Octavos).ToList();
-        var todos4 = ServicioCruces.ObtenerCrucesPorFase(Fase.Cuartos).ToList();
-        var todasSemis = ServicioCruces.ObtenerCrucesPorFase(Fase.Semifinal).ToList();
-        var final = ServicioCruces.ObtenerCrucesPorFase(Fase.Final).FirstOrDefault();
-        var tercerPuesto = ServicioCruces.ObtenerCrucesPorFase(Fase.TercerPuesto).FirstOrDefault();
-
-        var dieciseisavosIzq = new[] { "A1", "B1", "A2", "B2", "A3", "B3", "A4", "B4" }
-            .Select(e => todos16.FirstOrDefault(p => p.Etiqueta == e)).Where(p => p != null).Cast<Partido>().ToList();
-        var dieciseisavosDer = new[] { "A5", "B5", "A6", "B6", "A7", "B7", "A8", "B8" }
-            .Select(e => todos16.FirstOrDefault(p => p.Etiqueta == e)).Where(p => p != null).Cast<Partido>().ToList();
-        var octavosIzq = new[] { "C1", "C2", "C3", "C4" }
-            .Select(e => todos8.FirstOrDefault(p => p.Etiqueta == e)).Where(p => p != null).Cast<Partido>().ToList();
-        var octavosDer = new[] { "C5", "C6", "C7", "C8" }
-            .Select(e => todos8.FirstOrDefault(p => p.Etiqueta == e)).Where(p => p != null).Cast<Partido>().ToList();
-        var cuartosIzq = new[] { "D1", "D2" }
-            .Select(e => todos4.FirstOrDefault(p => p.Etiqueta == e)).Where(p => p != null).Cast<Partido>().ToList();
-        var cuartosDer = new[] { "D3", "D4" }
-            .Select(e => todos4.FirstOrDefault(p => p.Etiqueta == e)).Where(p => p != null).Cast<Partido>().ToList();
-    var semiIzq = todasSemis.FirstOrDefault(p => p.Etiqueta == "S1");
-    var semiDer = todasSemis.FirstOrDefault(p => p.Etiqueta == "S2");
-
-    <div class="bracket-split">
-        <div class="bracket-half">
-            <FaseCruces Title="Dieciseisavos" Partidos="dieciseisavosIzq"/>
-            <FaseCruces Title="Octavos" Partidos="octavosIzq"/>
-            <FaseCruces Title="Cuartos" Partidos="cuartosIzq"/>
-            <FaseCruces Title="Semifinal" Partidos="@(semiIzq != null ? new List<Partido> { semiIzq } : new List<Partido>())"/>
-        </div>
-
-        <div class="bracket-center">
-            @if (final != null)
-            {
-                <div class="bracket-center-section">
-                    <div class="bracket-center-title">Final</div>
-                    <PartidoCruces Partido="final" Destacado="true"/>
-                </div>
-            }
-            @if (tercerPuesto != null)
-            {
-                <div class="bracket-center-section">
-                    <div class="bracket-center-title">Tercer Puesto</div>
-                    <PartidoCruces Partido="tercerPuesto"/>
-                </div>
+                    <ul class="partidos">
+                        @foreach (var p in partidos.Where(p => p.Grupo == grupo.Nombre).OrderBy(p => p.Fecha))
+                        {
+                            <li>
+                                <span class="partido-local">@p.EquipoLocal.Nombre</span>
+                                <b>@(p.Jugado ? $"{p.GolesLocal} - {p.GolesVisitante}" : "vs")</b>
+                                <span>@p.EquipoVisitante.Nombre</span>
+                                <small>@p.Fecha.ToString("dd/MM HH:mm"), @p.Estadio.Nombre</small>
+                            </li>
+                        }
+                    </ul>
+                </article>
             }
         </div>
-
-        <div class="bracket-half">
-            <FaseCruces Title="Semifinal" Mirror="true" Partidos="@(semiDer != null ? new List<Partido> { semiDer } : new List<Partido>())"/>
-            <FaseCruces Title="Cuartos" Mirror="true" Partidos="cuartosDer"/>
-            <FaseCruces Title="Octavos" Mirror="true" Partidos="octavosDer"/>
-            <FaseCruces Title="Dieciseisavos" Mirror="true" Partidos="dieciseisavosDer"/>
-        </div>
-    </div>
-}
-
-<style>
-    .bracket-split {
-        display: flex;
-        gap: 1rem;
-        overflow-x: auto;
-        padding: 1rem 0;
-        align-items: stretch;
     }
-
-    .bracket-half {
-        display: flex;
-        flex: 1;
-        gap: 2rem;
-        min-width: 0;
+    else if (_ultimaRonda >= 0)
+    {
+        <Llaves @key="_vezLlaves" Crear="_creando" Rondas="_rondas" Ronda="_ronda" Ultima="_ultimaRonda" Llego="LlegoRonda"/>
     }
-
-    .bracket-center {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: 1.5rem;
-        min-width: 200px;
-    }
-
-    .bracket-center-section {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-
-    .bracket-center-title {
-        font-weight: bold;
-        text-align: center;
-        padding: 0.4rem 0;
-        background: #f1f3f5;
-        border-radius: 4px;
-    }
-</style>
+</section>
 
 @code {
-    private bool _mostrarModalGenerar;
-    private bool _mostrarModalCruces;
-    private bool _mostrarModalSimularTorneo;
+    private enum Panel { Ninguno, Simular, Cruces, Eliminar }
+
+    private Panel _panel;
+    private bool _sorteando;
+    private bool _enfocarTitulo;
+
+    // _ronda es la pedida; _rondaVista, la que ya terminó de aparecer.
+    private Partido?[][] _rondas = [];
+    private int _ultimaRonda = -1;
+    private int _ronda;
+    private int _rondaVista;
+    private bool _creando;
+    private int _vezLlaves;
+    private ElementReference _titulo;
     private bool _simulandoTorneo;
     private string _mensajeError = "";
     private string _mensajeExito = "";
-    private string _mensajeErrorModal = "";
-    private string _tabActiva = "grupos";
+    private string _tabActiva = "sorteo";
 
-    private bool hayFixtureGenerado = false;
-    private bool hayFixtureCompleto = false;
+    private bool hayFixtureGenerado;
+    private bool hayFixtureCompleto;
+    private int _cantidadEquipos;
+    private int _cantidadEstadios;
     private List<Grupo> grupos = new();
     private List<Partido> partidos = new();
-    
-    protected override void OnInitialized()
-    {
-        CargarEstadoFixture();
-        if (HayCrucesGenerados()) _tabActiva = "segunda";
-    }
+    private List<PasoSorteo> _pasos = [];
 
-    private int? _semilla;
-    private int? _semillaCruces;
-    private int? _semillaTorneo;
-    private DateTime _fechaInicio = new DateTime(2026, 6, 1);
+    private int? _semilla = 2026;
+    private int? _semillaPanel = 2026;
+    private DateTime _fechaInicio = new(2026, 6, 1);
     private int _maxPartidosPorDia = 3;
     private int _separacionEntreFechas = 3;
     private string _motorSimulacion = "Probabilístico";
     private ParametrosFixtureDto? _parametros;
 
+    private RenderFragment MensajeError => @<text>@if (_mensajeError != "") { <p class="error" role="alert">@_mensajeError</p> }</text>;
+
+    protected override void OnInitialized()
+    {
+        CargarEstadoFixture();
+        _ronda = _rondaVista = Math.Max(0, _ultimaRonda);
+        if (_ultimaRonda >= 0) _tabActiva = "segunda";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_enfocarTitulo) return;
+        _enfocarTitulo = false;
+        await _titulo.FocusAsync(preventScroll: true);
+    }
+
     private void CargarEstadoFixture()
     {
         grupos = ServicioGrupo.ObtenerGrupos().ToList();
         partidos = ServicioPartido.ObtenerPartidos().ToList();
+        _cantidadEquipos = ServicioEquipo.ObtenerEquipos().Count();
+        _cantidadEstadios = ServicioEstadio.ObtenerEstadios().Count();
         hayFixtureGenerado = HayFixtureGenerado(grupos, partidos);
         hayFixtureCompleto = HayFixtureCompleto(grupos, partidos);
         _parametros = hayFixtureGenerado ? ServicioFixture.ObtenerParametros() : null;
+        _rondas = RondasLlaves.Armar(partidos);
+        _ultimaRonda = RondasLlaves.Ultima(_rondas);
+        _pasos = hayFixtureCompleto ? SecuenciaSorteo.Construir(grupos, partidos) : [];
     }
 
-    private bool HayFixtureGenerado(List<Grupo> grupos, List<Partido> partidos)
-    {
-        return grupos.Any(g => g.Equipos.Any()) || partidos.Any(p => p.Fase == null && p.Grupo.HasValue);
-    }
+    private static bool HayFixtureGenerado(List<Grupo> grupos, List<Partido> partidos) =>
+        grupos.Any(g => g.Equipos.Any()) || partidos.Any(p => p.Fase == null && p.Grupo.HasValue);
 
-
-    private bool HayFixtureCompleto(List<Grupo> grupos, List<Partido> partidos)
+    internal static bool HayFixtureCompleto(List<Grupo> grupos, List<Partido> partidos)
     {
         const int cantidadGrupos = 12;
         const int equiposPorGrupo = 4;
@@ -420,73 +313,95 @@
     private bool HayCrucesGenerados() => ServicioCruces.HayCrucesGenerados();
 
     private bool HaySiguienteRondaPorGenerar() => ServicioCruces.HaySiguienteRondaPorGenerar();
-    
+
     private bool EsPeriodista() => LogicaSesion.EsUsuarioExclusivoSync("Periodista");
 
     private bool TorneoTerminado() =>
         ControladorPartido.ObtenerPartidos().Any(p => p.Fase == Fase.Final && p.Jugado);
 
-    private bool TodosLosPartidosJugados()
-    {
-        var partidos = ControladorPartido.ObtenerPartidos().Where(p => p.Fase == null).ToList();
-        return partidos.Any() && partidos.All(p => p.Jugado);
-    }
+    private bool EnLlaves => _tabActiva == "segunda" && _ultimaRonda >= 0;
 
-    private static string ResultadoEliminatoria(Partido p)
-    {
-        if (!p.Jugado) return "vs";
-        var base_ = $"{p.GolesLocal} - {p.GolesVisitante}";
-        return p.GolesLocal == p.GolesVisitante ? $"{base_} (pen.)" : base_;
-    }
+    private bool HayCampeon => _ultimaRonda >= 0 && _rondaVista == RondasLlaves.Campeon;
 
-    private static string NombreFase(Fase fase) => fase switch
+    private string Titulo =>
+        HayCampeon ? _rondas[RondasLlaves.Final][0]!.Vencedor!.Nombre
+        : EnLlaves ? Llaves.Nombres[_rondaVista]
+        : hayFixtureCompleto ? "Los 12 grupos" : "Fixture incompleto";
+
+    private string TextoAvance => Math.Min(_ronda, _ultimaRonda - 1) switch
     {
-        Fase.Dieciseisavos => "Dieciseisavos",
-        Fase.Octavos => "Octavos",
-        Fase.Cuartos => "Cuartos",
-        Fase.Semifinal => "Semifinal",
-        Fase.TercerPuesto => "Tercer Puesto",
-        Fase.Final => "Final",
-        _ => fase.ToString()
+        0 => "Avanzar a octavos",
+        1 => "Avanzar a cuartos",
+        2 => "Avanzar a semifinales",
+        3 => "Avanzar a la final",
+        _ => "Ver al campeón"
     };
 
-    private void EliminarFixture()
+    private string FraseRonda
     {
-        try
+        get
         {
-            ServicioFixture.EliminarFixture();
-            CargarEstadoFixture();
-            _mensajeExito = "Fixture eliminado correctamente.";
-            _mensajeError = "";
-            _tabActiva = "grupos";
-        }
-        catch (Exception ex)
-        {
-            _mensajeError = ex.Message;
-            _mensajeExito = "";
+            if (_rondaVista == RondasLlaves.Campeon) return FraseCampeon(_rondas[RondasLlaves.Final][0]!);
+            if (_rondaVista == _ultimaRonda) return ProximoPaso;
+            return _rondas[RondasLlaves.Final][0] is { } final && _rondaVista == RondasLlaves.Final
+                ? $"{final.EquipoLocal.Nombre} y {final.EquipoVisitante.Nombre} juegan por el título."
+                : $"Quedan {32 >> _rondaVista} equipos.";
         }
     }
 
-    private void AbrirModalGenerar()
+    internal static string FraseCampeon(Partido final)
     {
-        _mensajeErrorModal = "";
-        _mensajeError = "";
-        _mensajeExito = "";
-        _mostrarModalGenerar = true;
+        var ganoLocal = final.Vencedor == final.EquipoLocal;
+        var rival = (ganoLocal ? final.EquipoVisitante : final.EquipoLocal).Nombre;
+        var (a, b) = ganoLocal ? (final.GolesLocal, final.GolesVisitante) : (final.GolesVisitante, final.GolesLocal);
+        return final.DefinicionPenales
+            ? $"Campeón del mundo. Empató {a} a {b} con {rival} y ganó por penales."
+            : $"Campeón del mundo. Le ganó {a} a {b} a {rival}.";
     }
 
-    private void CerrarModalGenerar()
+    private void IrARonda(int ronda)
     {
-        _mostrarModalGenerar = false;
-        _mensajeErrorModal = "";
+        _mensajeExito = "";
+        _ronda = ronda;
     }
 
-    private void AbrirModalCruces()
+    private void LlegoRonda(int ronda)
     {
-        _mensajeErrorModal = "";
+        _rondaVista = ronda;
+        // El botón de avanzar desaparece en la última: el teclado sigue en el título.
+        _enfocarTitulo = ronda == _ultimaRonda || (_creando && _ronda == 0);
+        _creando = false;
+    }
+
+    // Con otra clave el componente se monta de nuevo y repite la creación.
+    private void VerLlaves()
+    {
+        IrARonda(0);
+        _rondaVista = 0;
+        _creando = true;
+        _vezLlaves++;
+    }
+
+    private string ProximoPaso =>
+        TorneoTerminado() ? "El torneo terminó."
+        : HaySiguienteRondaPorGenerar() ? "Ya se jugó todo: falta armar la fase siguiente."
+        : HayCrucesGenerados() ? "Faltan resultados de esta fase."
+        : hayFixtureCompleto ? "Faltan los resultados de la fase de grupos." : "Eliminalo y volvé a generarlo.";
+
+    private static string Si(bool valor) => valor ? "true" : "false";
+
+    private void VerSolapa(string solapa)
+    {
+        _tabActiva = solapa;
+        _rondaVista = _ronda; // Al salir se corta la animación en curso.
+        _creando = false;
+    }
+
+    private void AbrirPanel(Panel panel)
+    {
+        _panel = panel;
         _mensajeError = "";
         _mensajeExito = "";
-        _mostrarModalCruces = true;
     }
 
     private void GenerarFixture()
@@ -496,110 +411,119 @@
             if (!_semilla.HasValue)
                 throw new ArgumentException("La semilla es obligatoria.");
 
-            var parametros = new ParametrosFixtureDto
+            ServicioFixture.GenerarFixture(new ParametrosFixtureDto
             {
                 SemillaFixture = _semilla.Value,
                 FechaInicioTorneo = DateOnly.FromDateTime(_fechaInicio),
                 MaxPartidosPorDia = _maxPartidosPorDia,
                 SeparacionEntreFechas = _separacionEntreFechas,
                 MotorSimulacion = _motorSimulacion
-            };
-
-            ServicioFixture.GenerarFixture(parametros);
+            });
             CargarEstadoFixture();
-            _mensajeExito = "Fixture generado correctamente.";
-            _mensajeError = "";
-            CerrarModalGenerar();
+            VerSorteo();
         }
         catch (Exception ex)
         {
-            _mensajeErrorModal = ex.Message;
+            _mensajeError = ex.Message;
         }
     }
 
-    private void AbrirModalSimularTorneo()
+    private void VerSorteo()
     {
-        _mensajeErrorModal = "";
-        _mensajeError = "";
-        _mensajeExito = "";
-        _semillaTorneo = null;
-        _mostrarModalSimularTorneo = true;
+        AbrirPanel(Panel.Ninguno);
+        _tabActiva = "sorteo";
+        _sorteando = true;
     }
 
-    private async Task SimularTorneo()
+    private void TerminarSorteo()
+    {
+        _sorteando = false;
+        _enfocarTitulo = true;
+        _mensajeExito = "Sorteo terminado. Los 48 equipos ya tienen grupo.";
+    }
+
+    private void EliminarFixture()
+    {
+        try
+        {
+            ServicioFixture.EliminarFixture();
+            CargarEstadoFixture();
+            _ronda = _rondaVista = 0;
+            AbrirPanel(Panel.Ninguno);
+            _tabActiva = "sorteo";
+        }
+        catch (Exception ex)
+        {
+            _mensajeError = ex.Message;
+        }
+    }
+
+    private void GenerarSiguienteFase()
+    {
+        if (HayCrucesGenerados()) GenerarCruces(0);
+        else AbrirPanel(Panel.Cruces);
+    }
+
+    private async Task ConfirmarPanel()
+    {
+        if (!_semillaPanel.HasValue)
+        {
+            _mensajeError = "La semilla es obligatoria.";
+            return;
+        }
+
+        if (_panel == Panel.Cruces) GenerarCruces(_semillaPanel.Value);
+        else await SimularTorneo(_semillaPanel.Value);
+    }
+
+    private void GenerarCruces(int semilla)
+    {
+        try
+        {
+            var primeraVez = _ultimaRonda < 0;
+            ServicioCruces.GenerarCruces(semilla);
+            CargarEstadoFixture();
+            _creando = primeraVez;
+            AbrirPanel(Panel.Ninguno);
+            // Si las llaves ya están a la vista, avanzan animadas; si no, aparecen en la ronda nueva.
+            _ronda = _ultimaRonda;
+            if (!EnLlaves) _rondaVista = _ronda;
+            _tabActiva = "segunda";
+        }
+        catch (Exception ex)
+        {
+            _mensajeError = ex.Message;
+        }
+    }
+
+    private async Task SimularTorneo(int semilla)
     {
         if (_simulandoTorneo) return;
 
         try
         {
-            if (!_semillaTorneo.HasValue)
-                throw new ArgumentException("La semilla es obligatoria.");
-
             _simulandoTorneo = true;
-            _mensajeErrorModal = "";
+            _mensajeError = "";
             StateHasChanged();
             await Task.Yield();
 
-            var semilla = _semillaTorneo.Value;
-            await Task.Run(() => ServicioCruces.SimularTorneo(semilla));
+            var primeraVez = _ultimaRonda < 0;
+            var desde = Math.Max(0, _ultimaRonda);
+            // Sin Task.Run: el DbContext no admite que otra página lo use a la vez, y el torneo quedaría a medias.
+            ServicioCruces.SimularTorneo(semilla);
             CargarEstadoFixture();
-
-            _mensajeExito = "Torneo simulado correctamente.";
-            _mensajeError = "";
-            _mostrarModalSimularTorneo = false;
+            _ronda = _rondaVista = desde;
+            _creando = primeraVez;
+            AbrirPanel(Panel.Ninguno);
             _tabActiva = "segunda";
         }
         catch (Exception ex)
         {
-            _mensajeErrorModal = ex.Message;
+            _mensajeError = ex.Message;
         }
         finally
         {
             _simulandoTorneo = false;
         }
     }
-
-    private void GenerarSiguienteFase()
-    {
-        if (!HayCrucesGenerados())
-        {
-            AbrirModalCruces();
-            return;
-        }
-
-        try
-        {
-            ServicioCruces.GenerarCruces(0);
-            CargarEstadoFixture();
-            _mensajeExito = "Siguiente fase generada correctamente.";
-            _mensajeError = "";
-            _tabActiva = "segunda";
-        }
-        catch (Exception ex)
-        {
-            _mensajeError = ex.Message;
-            _mensajeExito = "";
-        }
-    }
-
-    private void GenerarCruces()
-    {
-        try
-        {
-            if (!_semillaCruces.HasValue)
-                throw new ArgumentException("La semilla es obligatoria.");
-
-            ServicioCruces.GenerarCruces(_semillaCruces.Value);
-            CargarEstadoFixture();
-            _mensajeExito = "Siguiente fase generada correctamente.";
-            _mensajeError = "";
-            _mostrarModalCruces = false;
-            _tabActiva = "segunda";
-        }
-        catch (Exception ex)
-        {
-            _mensajeErrorModal = ex.Message;
-        }
-    }
-
 }
