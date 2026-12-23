@@ -44,6 +44,7 @@ img, svg { vertical-align: middle; }
 .wp-nav { margin-bottom: -1px; background: var(--celeste); height: 64px; padding: 0 var(--margen); display: flex; align-items: center; gap: 28px; position: relative; z-index: 4; }
 .wp-nav a, .wp-menu button { color: inherit; text-decoration: none; font-weight: 600; }
 .wp-nav .wp-marca { font-weight: 700; margin-right: auto; font-size: 17px; }
+.wp:has(.entrada) .wp-marca { visibility: hidden; } /* El título de la entrada ya es el nombre. */
 .wp-nav-principal { display: flex; gap: 28px; }
 .wp-nav-principal a { min-height: 44px; display: inline-flex; align-items: center; background: linear-gradient(currentColor, currentColor) 0 calc(50% + 14px) / 0 2px no-repeat; transition: background-size 150ms var(--salida); }
 .wp-nav-principal a[aria-current], .wp-nav-principal a:focus-visible { background-size: 100% 2px; }

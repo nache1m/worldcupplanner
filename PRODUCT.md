@@ -16,7 +16,7 @@ web
 
 ## Product Purpose
 
-WorldCup Planner 2026 administra un torneo de 48 selecciones de punta a punta: carga de equipos y estadios, sorteo de grupos, calendario, resultados, tablas, llaves eliminatorias y campeón. Nació como proyecto académico (ORT) y esta versión es una pieza de portfolio.
+World Cup Planner 2026 administra un torneo de 48 selecciones de punta a punta: carga de equipos y estadios, sorteo de grupos, calendario, resultados, tablas, llaves eliminatorias y campeón. Nació como proyecto académico (ORT) y esta versión es una pieza de portfolio.
 
 Éxito: en una visita corta, la persona genera un fixture, sigue el sorteo, simula el torneo y llega al campeón sin ayuda.
 
@@ -50,7 +50,7 @@ El sorteo y las llaves se componen primero para escritorio. En celular tienen un
 
 ## Brand Commitments
 
-Nombre: WorldCup Planner 2026. No hay otros compromisos de marca confirmados.
+Nombre: World Cup Planner 2026. No hay otros compromisos de marca confirmados.
 
 ## Evidence on Hand
 

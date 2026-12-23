@@ -8,13 +8,13 @@
 @inject ControladorNotificacion ControladorNotificacion
 @inject NavigationManager Nav
 
-<PageTitle>Notificaciones | WorldCup Planner 2026</PageTitle>
+<PageTitle>Notificaciones | World Cup Planner 2026</PageTitle>
 
 <section class="campo">
     <div class="campo-dentro campo-bajo">
-        <h1 class="campo-titulo campo-titulo-frase" tabindex="-1" @ref="_titulo">@(SinLeer == 0 ? "Todo leído" : $"{SinLeer} sin leer")</h1>
+        <h1 class="campo-titulo campo-titulo-frase" tabindex="-1" @ref="_titulo">@(SinLeer == 0 ? "Notificaciones" : $"{SinLeer} sin leer")</h1>
         <div class="campo-lado">
-            <p class="campo-frase">@(_avisos.Count == 0 ? "Cada resultado que se cargue va a aparecer acá." : "Un aviso por cada resultado cargado.")</p>
+            <p class="campo-frase">@(_avisos.Count == 0 ? "Cuando se cargue un resultado, te va a llegar un aviso." : "Resultados que se fueron cargando.")</p>
             @if (SinLeer > 0)
             {
                 <div class="botones"><button type="button" class="boton boton-principal" disabled="@_ocupado" @onclick="MarcarTodas">@(_ocupado ? "Marcando…" : "Marcar todo como leído")</button></div>

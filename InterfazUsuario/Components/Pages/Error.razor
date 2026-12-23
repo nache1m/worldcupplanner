@@ -1,15 +1,15 @@
 @page "/Error"
 @using System.Diagnostics
 
-<PageTitle>Error | WorldCup Planner 2026</PageTitle>
+<PageTitle>Error | World Cup Planner 2026</PageTitle>
 
 <section class="campo campo-entero">
     <div class="campo-dentro">
-        <h1 class="campo-titulo campo-titulo-frase" tabindex="-1">Algo falló</h1>
+        <h1 class="campo-titulo campo-titulo-frase" tabindex="-1">Hubo un error</h1>
         <div class="campo-lado">
-            <p class="campo-frase">No se pudo completar lo que pediste. Probá de nuevo desde el inicio.</p>
+            <p class="campo-frase">No pudimos cargar la página. Volvé al inicio y probá de nuevo.</p>
             <div class="botones"><a class="boton boton-principal" href="">Ir al inicio</a></div>
-            @if (!string.IsNullOrEmpty(_id)) { <p class="campo-nota cortable">Código para el soporte: @_id</p> }
+            @if (!string.IsNullOrEmpty(_id)) { <p class="campo-nota cortable">Código del error: @_id</p> }
         </div>
     </div>
 </section>

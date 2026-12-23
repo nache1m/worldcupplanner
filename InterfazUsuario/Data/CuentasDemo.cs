@@ -10,9 +10,9 @@ public static class CuentasDemo
 {
     public static readonly CuentaDemo[] Todas =
     [
-        new(Roles.Administrador, "admin@ort.edu.uy", "Admin123!", "Sortea, simula y gestiona todo"),
-        new(Roles.Editor, "editor1@demo.com", "Editor123!", "Carga equipos, fixture y resultados"),
-        new(Roles.Periodista, "periodista1@demo.com", "Periodista123!", "Consulta y recibe avisos")
+        new(Roles.Administrador, "admin@ort.edu.uy", "Admin123!", "Acceso a todo"),
+        new(Roles.Editor, "editor1@demo.com", "Editor123!", "Carga equipos y resultados"),
+        new(Roles.Periodista, "periodista1@demo.com", "Periodista123!", "Solo lectura, con notificaciones")
     ];
 
     /// <summary>Agrega las que falten; no toca las que ya existen.</summary>

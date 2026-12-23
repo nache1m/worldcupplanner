@@ -6,7 +6,7 @@
 @inject ServicioPartido ServicioPartido
 @inject InterfazUsuario.Data.LogicaSesion LogicaSesion
 
-<PageTitle>Equipos | WorldCup Planner 2026</PageTitle>
+<PageTitle>Equipos | World Cup Planner 2026</PageTitle>
 
 <section class="campo">
     <div class="campo-dentro campo-bajo">
@@ -15,7 +15,7 @@
             @if (_panel == Panel.Completar)
             {
                 <EditForm Model="this" OnSubmit="Completar" class="formulario formulario-corto">
-                    <p class="campo-frase">Se llenan los lugares libres con equipos de prueba.</p>
+                    <p class="campo-frase">Los lugares libres se completan con equipos de prueba.</p>
                     <label>Semilla<input type="number" required @bind="_semilla"/></label>
                     <div class="botones">
                         <button class="boton boton-principal">Completar hasta 48</button>
@@ -26,7 +26,7 @@
             }
             else if (_panel == Panel.EliminarTodos)
             {
-                <p class="campo-frase">Se borran los @_equipos.Count equipos, con sus banderas. No se puede deshacer.</p>
+                <p class="campo-frase">Se van a borrar los @_equipos.Count equipos y sus banderas. No se puede deshacer.</p>
                 <div class="botones">
                     <button type="button" class="boton boton-principal" @onclick="EliminarTodos">Eliminar todos</button>
                     <button type="button" class="boton" @onclick="Cerrar">Cancelar</button>
@@ -167,8 +167,8 @@
     private string Estado =>
         _sorteado && !_puedeEditar ? "El torneo ya se sorteó."
         : _sorteado ? "El torneo ya se sorteó. Para borrar equipos, primero eliminá el fixture."
-        : _equipos.Count == 48 ? "Están los 48. Ya se puede sortear."
-        : _equipos.Count > 48 ? "El torneo se juega con 48."
+        : _equipos.Count == 48 ? "Ya están los 48, se puede hacer el sorteo."
+        : _equipos.Count > 48 ? "Son más de 48. Hay que borrar los que sobran para poder sortear."
         : _equipos.Count == 47 ? "Falta uno para poder sortear."
         : $"Faltan {48 - _equipos.Count} para poder sortear.";
 

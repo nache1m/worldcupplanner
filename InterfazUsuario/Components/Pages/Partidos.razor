@@ -12,7 +12,7 @@
 @inject ServicioCruces ServicioCruces
 @inject InterfazUsuario.Data.LogicaSesion LogicaSesion
 
-<PageTitle>Partidos | WorldCup Planner 2026</PageTitle>
+<PageTitle>Partidos | World Cup Planner 2026</PageTitle>
 
 <section class="campo">
     <div class="campo-dentro campo-bajo">
@@ -21,7 +21,7 @@
             @if (_simulando)
             {
                 <EditForm Model="this" OnSubmit="Simular" class="formulario formulario-corto">
-                    <p class="campo-frase">Se simulan los @Pendientes partidos sin jugar.</p>
+                    <p class="campo-frase">Se van a simular los @Pendientes partidos que faltan.</p>
                     <label>Semilla<input type="number" required disabled="@_ocupado" @bind="_semilla"/></label>
                     <div class="botones">
                         <button class="boton boton-principal" disabled="@_ocupado">@(_ocupado ? "Simulando…" : "Simular resultados")</button>
@@ -76,7 +76,7 @@
         @if (visibles.Count == 0)
         {
             <div class="vacio">
-                <p class="campo-frase">Ningún partido coincide con los filtros.</p>
+                <p class="campo-frase">No hay partidos con esos filtros.</p>
                 <button type="button" class="boton" @onclick="QuitarFiltros">Quitar filtros</button>
             </div>
         }
@@ -206,7 +206,7 @@
     private int Pendientes => _partidos.Count(p => !p.Jugado);
 
     private string Estado =>
-        _partidos.Count == 0 ? "Todavía no hay partidos: falta sortear el fixture."
+        _partidos.Count == 0 ? "Todavía no hay partidos porque no se sorteó el fixture."
         : Pendientes == 0 ? $"Se jugaron los {_partidos.Count} partidos."
         : $"Se jugaron {_partidos.Count - Pendientes} de {_partidos.Count} partidos.";
 
