@@ -1,0 +1,84 @@
+@using InterfazUsuario.Data
+@using Microsoft.EntityFrameworkCore
+@using Repositorio.DataAccess
+@inject BaseDemo Base
+@inject SqlContext Contexto
+@inject LogicaSesion LogicaSesion
+@inject NavigationManager Navegacion
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+@* Solo en la demo en memoria: guarda la visita en el navegador y la recupera al recargar. *@
+
+@code {
+    private IJSObjectReference? _modulo;
+    private bool _guardando;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _modulo = await JS.InvokeAsync<IJSObjectReference>("import", "./js/visita.js");
+            await Recuperar();
+            Contexto.SavedChanges += OnDatosGuardados;
+            LogicaSesion.SesionCambiada += OnSesionCambiada;
+            await GuardarEmail();
+            await _modulo.InvokeVoidAsync("iniciar");
+        }
+        catch (JSException) { } // El navegador no deja guardar: la demo sigue, sin copia.
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task Recuperar()
+    {
+        var sesion = await _modulo!.InvokeAsync<string[]>("sesion");
+        if (await _modulo!.InvokeAsync<bool>("hayDatos"))
+        {
+            await using var datos = await _modulo!.InvokeAsync<IJSStreamReference>("datos");
+            using var lector = new StreamReader(await datos.OpenReadStreamAsync(maxAllowedSize: 20 * 1024 * 1024));
+            var copia = await lector.ReadToEndAsync();
+            if (LogicaSesion.EsUsuarioActivoSync() || !Base.Importar(copia)) return; // Ya entró: no le cambio los datos.
+            Contexto.ChangeTracker.Clear();
+        }
+
+        // La contraseña no se guarda: solo vuelven a entrar solas las cuentas de prueba.
+        if (CuentasDemo.Todas.FirstOrDefault(c => c.Email == sesion[0]) is not { } cuenta) return;
+        try
+        {
+            await LogicaSesion.IniciarSesion(cuenta.Email, cuenta.Contrasena);
+            Navegacion.NavigateTo("/" + sesion[1].TrimStart('/'));
+        }
+        catch (InvalidOperationException) { } // Le cambiaron la contraseña o la borraron: queda en la entrada.
+    }
+
+    private void OnDatosGuardados(object? origen, SavedChangesEventArgs e)
+    {
+        if (_guardando) return;
+        _guardando = true;
+        _ = InvokeAsync(GuardarDatos);
+    }
+
+    private async Task GuardarDatos()
+    {
+        await Task.Delay(300); // Simular guarda muchas veces seguidas: alcanza con una copia al final.
+        _guardando = false;
+        try { await _modulo!.InvokeVoidAsync("guardarDatos", Base.Exportar()); }
+        catch (JSDisconnectedException) { }
+    }
+
+    private void OnSesionCambiada() => _ = InvokeAsync(GuardarEmail);
+
+    private async Task GuardarEmail()
+    {
+        try { await _modulo!.InvokeVoidAsync("guardarEmail", LogicaSesion.ObtenerUsuarioActual()?.Email ?? ""); }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Contexto.SavedChanges -= OnDatosGuardados;
+        LogicaSesion.SesionCambiada -= OnSesionCambiada;
+        try { if (_modulo is not null) await _modulo.DisposeAsync(); }
+        catch (JSDisconnectedException) { }
+    }
+}

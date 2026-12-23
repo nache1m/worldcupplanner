@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Components.Sections
 @inject LogicaSesion LogicaSesion
 @inject NavigationManager Nav
+@inject IConfiguration Configuracion
 @implements IDisposable
 
 <div class="wp">
@@ -41,6 +42,7 @@
     </header>
     <main id="contenido">@Body</main>
 </div>
+@if (Configuracion.GetValue<bool>("BaseEnMemoria")) { <CopiaVisita/> }
 
 <div id="blazor-error-ui">
     Hubo un error en la página.

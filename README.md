@@ -61,7 +61,7 @@ dotnet run --project InterfazUsuario/InterfazUsuario.csproj
 2. Dejá la raíz del repositorio como carpeta del proyecto. Vercel detecta `Dockerfile.vercel`; si no, elegí **Container** como framework.
 3. Publicá. No hace falta configurar variables de entorno.
 
-Lo que hace cada persona solo lo ve ella y se pierde al recargar la página o cerrarla. En el plan gratuito, Vercel corta las conexiones a los 5 minutos: la página pide volver a cargar y el torneo empieza de cero.
+Lo que hace cada persona solo lo ve ella y se guarda en su pestaña del navegador hasta que la cierra. En el plan gratuito, Vercel corta las conexiones a los 5 minutos: la página se recarga sola y recupera el torneo.
 
 Para probarla en tu computadora sin SQL Server (en PowerShell):
 
