@@ -15,9 +15,10 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 var enMemoria = builder.Configuration.GetValue<bool>("BaseEnMemoria");
-builder.Services.AddDbContext<SqlContext>(options =>
+if (enMemoria) builder.Services.AddScoped<BaseDemo>();
+builder.Services.AddDbContext<SqlContext>((servicios, options) =>
 {
-    if (enMemoria) options.UseInMemoryDatabase("demo");
+    if (enMemoria) servicios.GetRequiredService<BaseDemo>().Configurar(options);
     else options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 
@@ -70,19 +71,9 @@ builder.Services.AddScoped<ControladorEstadio>();
 
 var app = builder.Build();
 
-if (enMemoria)
-{
-    using var scope = app.Services.CreateScope();
-    var context = scope.ServiceProvider.GetRequiredService<SqlContext>();
-    context.Database.EnsureCreated(); // Antes que los servicios: si ya hay algo guardado, no crea los grupos.
-    DatosDemo.Cargar(context,
-        scope.ServiceProvider.GetRequiredService<ServicioFixture>(),
-        scope.ServiceProvider.GetRequiredService<ServicioCruces>());
-}
+if (!enMemoria) AsegurarUsuarioAdministradorInicial(app);
 
-AsegurarUsuarioAdministradorInicial(app);
-
-if (app.Configuration.GetValue<bool>("Demo"))
+if (!enMemoria && app.Configuration.GetValue<bool>("Demo"))
 {
     using var scope = app.Services.CreateScope();
     CuentasDemo.Crear(scope.ServiceProvider.GetRequiredService<SqlContext>());

@@ -257,8 +257,8 @@
     private List<Partido> partidos = new();
     private List<PasoSorteo> _pasos = [];
 
-    private int? _semilla = 2026;
-    private int? _semillaPanel = 2026;
+    private int? _semilla = Random.Shared.Next(1, 10000);
+    private int? _semillaPanel = Random.Shared.Next(1, 10000);
     private DateTime _fechaInicio = new(2026, 6, 1);
     private int _maxPartidosPorDia = 3;
     private int _separacionEntreFechas = 3;
