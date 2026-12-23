@@ -1,15 +1,11 @@
 using Dominio;
-using Dtos;
 using Repositorio.DataAccess;
-using Servicio;
 
 namespace InterfazUsuario.Data;
 
-/// <summary>Un Mundial ya jugado para la demo pública, que guarda los datos en memoria y arranca de cero cada vez.</summary>
+/// <summary>Los equipos, estadios y cuentas con los que empieza la demo pública, sin sortear.</summary>
 public static class DatosDemo
 {
-    private const int Semilla = 2026;
-
     private static readonly (Confederacion Confederacion, (string Nombre, int Ranking)[] Equipos)[] Equipos =
     [
         (Confederacion.AFC, [("Arabia Saudita", 1400), ("Australia", 1600), ("Catar", 1450), ("Corea del Sur", 1600),
@@ -39,20 +35,11 @@ public static class DatosDemo
         ("Estadio Akron", "Guadalajara", 48000), ("BMO Field", "Toronto", 45000)
     ];
 
-    public static void Cargar(SqlContext context, ServicioFixture fixture, ServicioCruces cruces)
+    public static void Cargar(SqlContext context)
     {
+        context.Database.EnsureCreated();
         context.equipos.AddRange(Equipos.SelectMany(c => c.Equipos.Select(e => new Equipo(e.Nombre, c.Confederacion, e.Ranking))));
         context.estadios.AddRange(Estadios.Select(e => new Estadio(e.Nombre, e.Ciudad, e.Capacidad)));
-        context.SaveChanges();
-
-        fixture.GenerarFixture(new ParametrosFixtureDto
-        {
-            SemillaFixture = Semilla,
-            FechaInicioTorneo = new DateOnly(2026, 6, 1),
-            MaxPartidosPorDia = 3,
-            SeparacionEntreFechas = 3,
-            MotorSimulacion = "Probabilístico"
-        });
-        cruces.SimularTorneo(Semilla);
+        CuentasDemo.Crear(context);
     }
 }

@@ -55,13 +55,13 @@ dotnet run --project InterfazUsuario/InterfazUsuario.csproj
 
 ## Demo pública en Vercel
 
-`Dockerfile.vercel` arma un contenedor que no necesita SQL Server: con `BaseEnMemoria=true`, la aplicación arranca con un Mundial ya jugado y guarda los datos en memoria.
+`Dockerfile.vercel` arma un contenedor que no necesita SQL Server: con `BaseEnMemoria=true`, cada visita tiene en memoria su propio torneo, con los 48 equipos y los 16 estadios cargados y sin sortear.
 
 1. En Vercel, elegí **Add New > Project** e importá este repositorio desde GitHub.
 2. Dejá la raíz del repositorio como carpeta del proyecto. Vercel detecta `Dockerfile.vercel`; si no, elegí **Container** como framework.
 3. Publicá. No hace falta configurar variables de entorno.
 
-Los cambios los ven todos los visitantes y se pierden cuando el contenedor se apaga, unos 5 minutos después de la última visita. En el plan gratuito, Vercel corta las conexiones a los 5 minutos: la página se reconecta sola o pide volver a cargar.
+Lo que hace cada persona solo lo ve ella y se pierde al recargar la página o cerrarla. En el plan gratuito, Vercel corta las conexiones a los 5 minutos: la página pide volver a cargar y el torneo empieza de cero.
 
 Para probarla en tu computadora sin SQL Server (en PowerShell):
 

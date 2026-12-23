@@ -1,4 +1,4 @@
-# Demo pública: los datos viven en memoria y se restauran cada vez que arranca el contenedor.
+# Demo pública: cada visita tiene su propio torneo en memoria, que se borra al irse.
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS compilacion
 WORKDIR /src
 COPY . .
