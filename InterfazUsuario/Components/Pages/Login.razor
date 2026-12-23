@@ -8,6 +8,7 @@
 @inject IConfiguration Configuracion
 @inject ServicioGrupo ServicioGrupo
 @inject ServicioPartido ServicioPartido
+@inject Repositorio.DataAccess.SqlContext Contexto
 
 <PageTitle>World Cup Planner 2026</PageTitle>
 
@@ -23,7 +24,7 @@
                         @foreach (var cuenta in CuentasDemo.Todas)
                         {
                             var principal = cuenta.Rol == Roles.Administrador;
-                            <button type="button" class="boton @(principal ? "boton-principal" : "")" @onclick="() => Entrar(cuenta.Email, cuenta.Contrasena)">
+                            <button type="button" class="boton @(principal ? "boton-principal" : "")" @onclick="() => EntrarConDemo(cuenta)">
                                 <b>@(principal ? "Entrar como administrador" : cuenta.Rol)</b>
                                 <small>@cuenta.Tarea</small>
                             </button>
@@ -80,6 +81,13 @@
         if (RondasLlaves.Ultima(rondas) != RondasLlaves.Campeon) return;
         _campeon = rondas[RondasLlaves.Final][0]!.Vencedor!.Nombre;
         _rondas = RondasLlaves.Embudo(ServicioGrupo.ObtenerGrupos().OrderBy(g => g.Nombre).SelectMany(g => g.Equipos), rondas);
+    }
+
+    private Task EntrarConDemo(CuentaDemo cuenta)
+    {
+        _conCuenta = false;
+        if (Configuracion.GetValue<bool>("BaseEnMemoria")) CuentasDemo.Restaurar(Contexto);
+        return Entrar(cuenta.Email, cuenta.Contrasena);
     }
 
     private Task EntrarConCuenta()

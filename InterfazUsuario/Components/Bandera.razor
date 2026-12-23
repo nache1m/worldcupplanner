@@ -1,0 +1,6 @@
+@using Dominio
+@if (Banderas.De(Equipo) is { } url) { <img class="bandera" src="@url" alt="" loading="lazy"> }
+
+@code {
+    [Parameter, EditorRequired] public Equipo Equipo { get; set; } = null!;
+}

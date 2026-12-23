@@ -150,6 +150,21 @@ public class TestServicioEquipo
     }
 
     [TestMethod]
+    public void ActualizarEquipo_SinCambiarElRanking_ConservaElInicial()
+    {
+        _servicio.AgregarEquipo(new EquipoDto("Argentina", Confederacion.CONMEBOL, 1500));
+        _servicio.ObtenerEquipoPorNombre("Argentina")!.ActualizarRanking(1530);
+        _context.SaveChanges();
+
+        _servicio.ActualizarEquipo("Argentina", new EquipoDto("Argentina", Confederacion.CONMEBOL, 1530, "bandera"));
+
+        var equipo = _servicio.ObtenerEquipoPorNombre("Argentina")!;
+        Assert.AreEqual(1530, equipo.RankingFifa);
+        Assert.AreEqual(1500, equipo.RankingFifaInicial);
+        Assert.AreEqual("bandera", equipo.Bandera);
+    }
+
+    [TestMethod]
     public void ActualizarEquipo_CuandoNoExiste_LanzaExcepcion()
     {
         Assert.ThrowsException<InvalidOperationException>(() =>

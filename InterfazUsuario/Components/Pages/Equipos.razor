@@ -130,7 +130,7 @@
     private RenderFragment MensajeError => @<text>@if (_mensajeError != "") { <p class="error" role="alert">@_mensajeError</p> }</text>;
 
     private static RenderFragment Ficha(Equipo e) => @<text>
-        @if (!string.IsNullOrWhiteSpace(e.Bandera)) { <img src="@e.Bandera" alt=""> }
+        <Bandera Equipo="e"/>
         <b>@e.Nombre</b>
         <small><span class="solo-lector">Ranking FIFA </span>@e.RankingFifa</small>
     </text>;

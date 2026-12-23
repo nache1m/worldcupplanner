@@ -194,7 +194,7 @@
                             @foreach (var (equipo, est) in filas)
                             {
                                 <tr>
-                                    <th scope="row"><i class="@equipo.Confederacion.ToString().ToLowerInvariant()" title="@equipo.Confederacion"></i>@equipo.Nombre</th>
+                                    <th scope="row"><i class="@equipo.Confederacion.ToString().ToLowerInvariant()" title="@equipo.Confederacion"></i><Bandera Equipo="equipo"/>@equipo.Nombre</th>
                                     <td>@est.Puntos</td>
                                     <td>@est.PartidosJugados</td>
                                     <td>@est.PartidosGanados</td>
