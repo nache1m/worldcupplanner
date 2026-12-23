@@ -14,6 +14,11 @@
 
 <body>
 <Routes @rendermode="InteractiveServer"/>
+@* Blazor lo muestra si se corta la conexión con el servidor. *@
+<div id="components-reconnect-modal" role="status">
+    <span class="reconectando">Reconectando…</span>
+    <span class="cortado">Se cortó la conexión. <a href="">Volver a cargar</a></span>
+</div>
 <script>
     window.downloadFileFromBase64 = (fileName, contentType, base64Data) => {
         const link = document.createElement('a');

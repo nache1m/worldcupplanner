@@ -24,4 +24,26 @@ public class TestCuentasDemo
         var periodista = CuentasDemo.Todas.Single(c => c.Rol == Roles.Periodista);
         Assert.AreEqual(Usuario.HashContrasena(periodista.Contrasena), context.usuarios.Single(u => u.Email == periodista.Email).Contrasena);
     }
+
+    [TestMethod]
+    public void Restaurar_DevuelveContrasenaRolYCuentasBorradas()
+    {
+        using var context = new SqlContext(new DbContextOptionsBuilder<SqlContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        CuentasDemo.Crear(context);
+        var admin = context.usuarios.Single(u => u.Roles == Roles.Administrador);
+        admin.CambiarContrasena("OtraClave1!");
+        admin.Roles = Roles.Editor;
+        context.usuarios.Remove(context.usuarios.Single(u => u.Roles == Roles.Periodista));
+        context.SaveChanges();
+
+        CuentasDemo.Restaurar(context);
+
+        foreach (var cuenta in CuentasDemo.Todas)
+        {
+            var usuario = context.usuarios.Single(u => u.Email == cuenta.Email);
+            Assert.AreEqual(cuenta.Rol, usuario.Roles);
+            Assert.AreEqual(Usuario.HashContrasena(cuenta.Contrasena), usuario.Contrasena);
+        }
+    }
 }

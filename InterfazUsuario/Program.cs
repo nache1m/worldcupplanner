@@ -14,8 +14,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+var enMemoria = builder.Configuration.GetValue<bool>("BaseEnMemoria");
 builder.Services.AddDbContext<SqlContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+{
+    if (enMemoria) options.UseInMemoryDatabase("demo");
+    else options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+});
 
 
 builder.Services.AddScoped<IRepositorioLogs, RepositorioLogs>();
@@ -65,6 +69,16 @@ builder.Services.AddScoped<ControladorUsuario>();
 builder.Services.AddScoped<ControladorEstadio>();
 
 var app = builder.Build();
+
+if (enMemoria)
+{
+    using var scope = app.Services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<SqlContext>();
+    context.Database.EnsureCreated(); // Antes que los servicios: si ya hay algo guardado, no crea los grupos.
+    DatosDemo.Cargar(context,
+        scope.ServiceProvider.GetRequiredService<ServicioFixture>(),
+        scope.ServiceProvider.GetRequiredService<ServicioCruces>());
+}
 
 AsegurarUsuarioAdministradorInicial(app);
 

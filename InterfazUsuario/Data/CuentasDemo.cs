@@ -23,4 +23,18 @@ public static class CuentasDemo
             .Select(c => new Usuario(c.Rol.ToString(), "Demo", c.Email, new DateOnly(2000, 1, 1), c.Contrasena, c.Rol)));
         context.SaveChanges();
     }
+
+    /// <summary>Deja las tres cuentas como al principio, por si un visitante de la demo pública las cambió o borró.</summary>
+    public static void Restaurar(SqlContext context)
+    {
+        Crear(context);
+        var usuarios = context.usuarios.ToList();
+        foreach (var cuenta in Todas)
+        {
+            var usuario = usuarios.First(u => u.Email.Equals(cuenta.Email, StringComparison.OrdinalIgnoreCase));
+            usuario.Contrasena = Usuario.HashContrasena(cuenta.Contrasena);
+            usuario.Roles = cuenta.Rol;
+        }
+        context.SaveChanges();
+    }
 }
