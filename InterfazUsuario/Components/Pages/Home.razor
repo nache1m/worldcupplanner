@@ -9,7 +9,7 @@
 @inject ServicioGrupo ServicioGrupo
 @inject ServicioPartido ServicioPartido
 
-<PageTitle>Inicio | WorldCup Planner 2026</PageTitle>
+<PageTitle>Inicio | World Cup Planner 2026</PageTitle>
 
 <div class="entrada">
     <section class="campo campo-llaves">
@@ -69,17 +69,17 @@
         {
             case Etapa.Equipos:
                 _titulo = equipos.Count < 48 ? "Faltan equipos" : "Sobran equipos";
-                _frase = $"Hay {equipos.Count} y el torneo se juega con 48.";
+                _frase = $"Hay {equipos.Count} y se necesitan 48.";
                 _acciones = consulta ? [("Ver equipos", "equipos")] : [("Completar equipos", "equipos"), ("Importar datos", "importar")];
                 break;
             case Etapa.Estadios:
                 _titulo = "Faltan estadios";
-                _frase = $"Hay {estadios} y hacen falta 4 como mínimo.";
+                _frase = $"Hay {estadios} y se necesitan al menos 4.";
                 _acciones = LogicaSesion.EsUsuarioSync("Administrador") ? [("Agregar estadios", "estadios")] : [("Ver equipos", "equipos")];
                 break;
             case Etapa.Sorteo:
-                _titulo = "Todo listo";
-                _frase = "Están los 48 equipos. Falta sortear los 12 grupos.";
+                _titulo = "Listo para sortear";
+                _frase = "Ya están cargados los 48 equipos.";
                 _acciones = [(consulta ? "Ver el fixture" : "Ir al sorteo", "fixture")];
                 break;
             case Etapa.Grupos:
@@ -88,8 +88,8 @@
                 _acciones = [("Ir al fixture", "fixture"), (consulta ? "Ver partidos" : "Cargar resultados", "partidos")];
                 break;
             case Etapa.Llaves:
-                _titulo = ultima < 0 ? "Grupos listos" : Llaves.Nombres[ultima];
-                _frase = ultima < 0 ? "Falta armar los dieciseisavos." : $"Quedan {32 >> ultima} equipos en carrera.";
+                _titulo = ultima < 0 ? "Grupos terminados" : Llaves.Nombres[ultima];
+                _frase = ultima < 0 ? "Ya se pueden armar los dieciseisavos." : $"Quedan {32 >> ultima} equipos.";
                 _acciones = [(ultima < 0 ? "Ir al fixture" : "Ver las llaves", "fixture")];
                 break;
             case Etapa.Campeon:

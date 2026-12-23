@@ -4,7 +4,7 @@
 @using Servicio.Interfaces
 @inject IServicioLogs ServicioLogs
 
-<PageTitle>Auditoría | WorldCup Planner 2026</PageTitle>
+<PageTitle>Auditoría | World Cup Planner 2026</PageTitle>
 
 <section class="campo">
     <div class="campo-dentro campo-bajo">
@@ -76,10 +76,10 @@
 
     private string Estado => _filtradas.Count switch
     {
-        0 when _todas.Count > 0 => "Nada coincide con esos filtros.",
+        0 when _todas.Count > 0 => "No hay acciones con esos filtros.",
         0 => "Todavía no hay acciones registradas.",
         1 => "1 acción registrada.",
-        var n => $"{n.ToString("N0", Es)} acciones, de la más nueva a la más vieja."
+        var n => $"{n.ToString("N0", Es)} acciones registradas."
     };
 
     protected override void OnInitialized()

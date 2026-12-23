@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="InterfazUsuario/wwwroot/favicon.png" alt="WorldCup Planner 2026 logo" width="96" />
+  <img src="InterfazUsuario/wwwroot/favicon.png" alt="World Cup Planner 2026 logo" width="96" />
 
-  # WorldCup Planner 2026
+  # World Cup Planner 2026
   Solución web para administrar un torneo de fútbol con gestión de equipos, estadios, usuarios y partidos; generación de fixture, estadísticas y ranking; cruces eliminatorios; simulación de resultados; logs, notificaciones e importación/exportación de datos.
 </div>
 

@@ -14,3 +14,6 @@ obj/
 
 # JetBrains Rider
 *.DotSettings.user
+
+# Salida de dotnet publish
+/publish/

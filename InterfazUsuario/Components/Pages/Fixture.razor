@@ -15,7 +15,7 @@
 @inject InterfazUsuario.Data.LogicaSesion LogicaSesion
 @inject ControladorPartido ControladorPartido
 
-<PageTitle>Fixture y cruces | WorldCup Planner 2026</PageTitle>
+<PageTitle>Fixture y cruces | World Cup Planner 2026</PageTitle>
 
 @if (_sorteando)
 {
@@ -28,7 +28,7 @@
         @if (!hayFixtureGenerado)
         {
             <div class="campo-texto">
-                <h1 class="campo-titulo campo-titulo-frase">48 equipos, 12 grupos</h1>
+                <h1 class="campo-titulo campo-titulo-frase">Fixture</h1>
                 @if (EsPeriodista())
                 {
                     <p class="campo-frase">Todavía no se sorteó el fixture.</p>
@@ -45,7 +45,7 @@
                 }
                 else
                 {
-                    <p class="campo-frase">La misma semilla repite siempre el mismo sorteo.</p>
+                    <p class="campo-frase">Con la misma semilla sale siempre el mismo sorteo.</p>
                 }
             </div>
             @if (!EsPeriodista())
@@ -81,7 +81,7 @@
                 @if (_panel is Panel.Simular or Panel.Cruces)
                 {
                     <EditForm Model="this" OnSubmit="ConfirmarPanel" class="formulario formulario-corto">
-                        <p class="campo-frase">@(_panel == Panel.Simular ? "Se juegan todos los partidos hasta la final." : "Se arman los dieciseisavos.")</p>
+                        <p class="campo-frase">@(_panel == Panel.Simular ? "Se van a simular todos los partidos hasta la final." : "Se van a armar los cruces de dieciseisavos.")</p>
                         <label>Semilla<input type="number" required disabled="@_simulandoTorneo" @bind="_semillaPanel"/></label>
                         <div class="botones">
                             <button class="boton boton-principal" disabled="@_simulandoTorneo">
@@ -93,7 +93,7 @@
                 }
                 else if (_panel == Panel.Eliminar)
                 {
-                    <p class="campo-frase">Se borran los grupos, los partidos y todos los resultados.</p>
+                    <p class="campo-frase">Se van a borrar los grupos, los partidos y los resultados.</p>
                     <div class="botones">
                         <button type="button" class="boton boton-principal" @onclick="EliminarFixture">Eliminar fixture</button>
                         <button type="button" class="boton" @onclick="() => AbrirPanel(Panel.Ninguno)">Cancelar</button>
@@ -344,7 +344,7 @@
             if (_rondaVista == RondasLlaves.Campeon) return FraseCampeon(_rondas[RondasLlaves.Final][0]!);
             if (_rondaVista == _ultimaRonda) return ProximoPaso;
             return _rondas[RondasLlaves.Final][0] is { } final && _rondaVista == RondasLlaves.Final
-                ? $"{final.EquipoLocal.Nombre} y {final.EquipoVisitante.Nombre} juegan por el título."
+                ? $"{final.EquipoLocal.Nombre} y {final.EquipoVisitante.Nombre} juegan la final."
                 : $"Quedan {32 >> _rondaVista} equipos.";
         }
     }
@@ -384,9 +384,9 @@
 
     private string ProximoPaso =>
         TorneoTerminado() ? "El torneo terminó."
-        : HaySiguienteRondaPorGenerar() ? "Ya se jugó todo: falta armar la fase siguiente."
-        : HayCrucesGenerados() ? "Faltan resultados de esta fase."
-        : hayFixtureCompleto ? "Faltan los resultados de la fase de grupos." : "Eliminalo y volvé a generarlo.";
+        : HaySiguienteRondaPorGenerar() ? "Ya se jugaron todos los partidos. Falta generar la fase siguiente."
+        : HayCrucesGenerados() ? "Todavía falta cargar resultados de esta fase."
+        : hayFixtureCompleto ? "Todavía falta cargar resultados de la fase de grupos." : "Eliminalo y volvé a generarlo.";
 
     private static string Si(bool valor) => valor ? "true" : "false";
 
@@ -439,7 +439,7 @@
     {
         _sorteando = false;
         _enfocarTitulo = true;
-        _mensajeExito = "Sorteo terminado. Los 48 equipos ya tienen grupo.";
+        _mensajeExito = "Se generó el fixture.";
     }
 
     private void EliminarFixture()

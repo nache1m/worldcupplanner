@@ -3,7 +3,7 @@
 @inject ServicioEquipo ServicioEquipo
 @inject ServicioPartido ServicioPartido
 
-<PageTitle>Importar equipos | WorldCup Planner 2026</PageTitle>
+<PageTitle>Importar equipos | World Cup Planner 2026</PageTitle>
 
 <section class="campo @(_ensayo is null ? "campo-entero" : "")">
     <div class="campo-dentro">
@@ -31,7 +31,7 @@
             }
             else
             {
-                <p class="campo-frase">Primero ves qué trae el archivo. Nada cambia hasta que confirmes.</p>
+                <p class="campo-frase">Vas a poder revisar los equipos antes de confirmar.</p>
                 <div class="formulario formulario-corto">
                     <label>Archivo CSV<InputFile accept=".csv,.txt" OnChange="Leer"/></label>
                 </div>
@@ -88,9 +88,9 @@ Japón,AFC,1650</pre>
         get
         {
             var (si, no) = (_ensayo!.Equipos.Count, _ensayo.Rechazos.Count);
-            var texto = si switch { 0 => "Ninguna línea del archivo sirve.", 1 => "Hay 1 equipo para importar.", _ => $"Hay {si} equipos para importar." };
+            var texto = si switch { 0 => "No se encontró ningún equipo válido en el archivo.", 1 => "Hay 1 equipo para importar.", _ => $"Hay {si} equipos para importar." };
             if (si > 0 && no > 0) texto += no == 1 ? " 1 línea tiene un error." : $" {no} líneas tienen errores.";
-            if (si > 0 && _actuales > 0) texto += " Los equipos actuales y sus banderas se borran.";
+            if (si > 0 && _actuales > 0) texto += " Se van a borrar los equipos actuales y sus banderas.";
             return texto;
         }
     }

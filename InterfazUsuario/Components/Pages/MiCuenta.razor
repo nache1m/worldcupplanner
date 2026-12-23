@@ -4,7 +4,7 @@
 @inject ControladorUsuario ControladorUsuario
 @inject NavigationManager NavManager
 
-<PageTitle>Mi cuenta | WorldCup Planner 2026</PageTitle>
+<PageTitle>Mi cuenta | World Cup Planner 2026</PageTitle>
 
 <section class="campo campo-entero">
     <div class="campo-dentro">
@@ -51,7 +51,7 @@
             if (_contrasena != _repetida) throw new ArgumentException("Las contraseñas no coinciden.");
             ControladorUsuario.ActualizarContrasenaUsuario(_email, _contrasena);
             _contrasena = _repetida = "";
-            _exito = "Listo. La próxima vez entrás con la contraseña nueva.";
+            _exito = "Se cambió la contraseña.";
         }
         catch (Exception ex)
         {

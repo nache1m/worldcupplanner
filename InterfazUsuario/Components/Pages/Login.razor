@@ -9,14 +9,14 @@
 @inject ServicioGrupo ServicioGrupo
 @inject ServicioPartido ServicioPartido
 
-<PageTitle>WorldCup Planner 2026</PageTitle>
+<PageTitle>World Cup Planner 2026</PageTitle>
 
 <div class="entrada">
     <section class="campo">
         <div class="campo-dentro">
-            <h1 class="campo-titulo campo-titulo-frase" tabindex="-1">Del sorteo al campeón</h1>
+            <h1 class="campo-titulo campo-titulo-frase" tabindex="-1">World Cup Planner</h1>
             <div class="campo-lado">
-                <p class="campo-frase">Organizá un Mundial de 48 selecciones: grupos, calendario, resultados y llaves.</p>
+                <p class="campo-frase">Para armar el fixture de un Mundial de 48 equipos y cargar los resultados.</p>
                 @if (_demo)
                 {
                     <div class="roles">
@@ -29,7 +29,7 @@
                             </button>
                         }
                     </div>
-                    <p>Es una demo: entrás con un clic, sin crear una cuenta.</p>
+                    <p>Son cuentas de prueba, no hace falta registrarse.</p>
                     @if (!_conCuenta) { @MensajeError }
                 }
                 else
@@ -46,7 +46,7 @@
 {
     <SectionContent SectionName="cuenta">
         <details class="wp-menu entrar">
-            <summary>Mi cuenta</summary>
+            <summary>Iniciar sesión</summary>
             @Formulario
         </details>
     </SectionContent>

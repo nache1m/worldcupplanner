@@ -7,7 +7,7 @@
 @inject NavigationManager NavManager
 @inject LogicaSesion LogicaSesion
 
-<PageTitle>Usuarios | WorldCup Planner 2026</PageTitle>
+<PageTitle>Usuarios | World Cup Planner 2026</PageTitle>
 
 <section class="campo">
     <div class="campo-dentro campo-bajo">
@@ -63,7 +63,7 @@
                                             <button type="button" class="boton boton-aparte" @onclick="Eliminar">@(_confirmando ? "Sí, eliminar" : "Eliminar usuario")</button>
                                         }
                                     </div>
-                                    @if (_confirmando) { <p class="ancho campo-nota" role="status">Se borra la cuenta de @u.Email. No se puede deshacer.</p> }
+                                    @if (_confirmando) { <p class="ancho campo-nota" role="status">Se va a borrar la cuenta de @u.Email. No se puede deshacer.</p> }
                                     @MensajeError
                                 </form>
                                 <form class="formulario" @onsubmit="CambiarContrasena">
@@ -211,7 +211,7 @@
         var dto = new UsuarioDto(_nombre, _apellido, _email, _nacimiento ?? throw new ArgumentException("La fecha de nacimiento es obligatoria."), _contrasena, _rol);
         if (_editado is null) ControladorUsuario.RegistrarUsuario(dto);
         else ControladorUsuario.ActualizarUsuario(_editado.Email, dto);
-    }, _editado is null ? $"{_nombre} ya puede entrar." : $"Se guardaron los datos de {_nombre}.");
+    }, _editado is null ? $"Se creó la cuenta de {_nombre}." : $"Se guardaron los datos de {_nombre}.");
 
     private void CambiarContrasena() => Intentar(() =>
     {

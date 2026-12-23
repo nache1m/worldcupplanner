@@ -5,7 +5,7 @@
 @using InterfazUsuario.Controladores
 @inject ControladorEstadio ControladorEstadio
 
-<PageTitle>Estadios | WorldCup Planner 2026</PageTitle>
+<PageTitle>Estadios | World Cup Planner 2026</PageTitle>
 
 <section class="campo">
     <div class="campo-dentro campo-bajo">
@@ -71,8 +71,8 @@
 
     private string Estado =>
         _exito != "" ? _exito
-        : _estadios.Count < Minimo ? $"Hacen falta {Minimo} como mínimo para sortear."
-        : $"Suman {_estadios.Sum(e => (long)e.Capacidad).ToString("N0", Es)} lugares.";
+        : _estadios.Count < Minimo ? $"Se necesitan al menos {Minimo} para poder sortear."
+        : $"Capacidad total: {_estadios.Sum(e => (long)e.Capacidad).ToString("N0", Es)} personas.";
 
     private string Parte(Estadio e) => ((double)e.Capacidad / _estadios[0].Capacidad).ToString("0.###", CultureInfo.InvariantCulture);
 
@@ -104,7 +104,7 @@
             ControladorEstadio.RegistrarEstadio(new EstadioDto(nombre, _ciudad, _capacidad.Value, _descripcion));
             Cargar();
             Abrir(false);
-            _exito = $"{nombre} ya está en la lista.";
+            _exito = $"Se agregó {nombre}.";
         }
         catch (Exception ex)
         {
