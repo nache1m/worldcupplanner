@@ -1,8 +1,11 @@
 using Dominio;
+using Dtos;
 using InterfazUsuario;
 using InterfazUsuario.Data;
 using Microsoft.EntityFrameworkCore;
+using Repositorio;
 using Repositorio.DataAccess;
+using Servicio;
 
 namespace Tests.InterfazUsuario;
 
@@ -40,11 +43,71 @@ public class TestDatosDemo
     }
 
     [TestMethod]
+    public void Importar_RecuperaUnMundialJugadoYPermiteSeguir()
+    {
+        using var antes = new BaseDemo();
+        using (var context = Abrir(antes)) JugarMundial(context);
+        var copia = antes.Exportar();
+
+        using var despues = new BaseDemo();
+        Assert.IsTrue(despues.Importar(copia));
+
+        Assert.AreEqual(copia, despues.Exportar());
+        using (var context = Abrir(despues))
+        {
+            var final = new RepositorioPartido(context).ObtenerTodos().Single(p => p.Fase == Fase.Final);
+            Assert.IsNotNull(final.Vencedor);
+            Assert.IsNotNull(final.Estadio);
+            Assert.IsTrue(new RepositorioGrupo(context).ObtenerTodos().All(g => g.Equipos.Count == 4));
+            context.estadios.Add(new Estadio("Centenario", "Montevideo", 60000));
+            context.notificaciones.Add(new Notificacion(final.Id, "Nueva"));
+            context.logs.Add(new Log("Nueva", "", "Alguien"));
+            context.SaveChanges();
+            Assert.AreEqual(17, context.estadios.Count());
+        }
+    }
+
+    [TestMethod]
+    [DataRow("esto no es una copia")]
+    [DataRow("null")]
+    [DataRow("{\"Dominio.Otro\":[{\"Id\":1}]}")]
+    [DataRow("{\"Dominio.Equipo\":[{\"Id\":1}]}")]
+    [DataRow("{\"Dominio.Equipo\":[{\"Id\":1},{\"Id\":1}]}")]
+    public void Importar_CopiaInservible_DejaLosDatosComoEstaban(string copia)
+    {
+        using var visita = new BaseDemo();
+        var antes = visita.Exportar();
+
+        Assert.IsFalse(visita.Importar(copia));
+
+        Assert.AreEqual(antes, visita.Exportar());
+    }
+
+    [TestMethod]
     public void Bandera_LaSubidaAManoTienePrioridad()
     {
         Assert.AreEqual("data:propia", Banderas.De(new Equipo("Uruguay", Confederacion.CONMEBOL, 1650, "data:propia")));
         Assert.AreEqual("banderas/uy.svg", Banderas.De(new Equipo("Uruguay", Confederacion.CONMEBOL, 1650)));
         Assert.IsNull(Banderas.De(new Equipo("UEFA_01", Confederacion.UEFA, 1650)));
+    }
+
+    private static void JugarMundial(SqlContext context)
+    {
+        var equipos = new RepositorioEquipo(context);
+        var estadios = new RepositorioEstadio(context);
+        var partidos = new RepositorioPartido(context);
+        var grupos = new RepositorioGrupo(context);
+        var parametros = new RepositorioParametrosFixture(context);
+        var logs = new ServicioLogs(new RepositorioLogs(context));
+        var usuarios = new ServicioUsuario(new RepositorioUsuario(context));
+        IMotorSimulacion[] motores = [new MotorProbabilistico(), new MotorAleatorio()];
+        var simulacion = new ServicioSimulacion(partidos, equipos, new ServicioRanking(), motores, parametros);
+        new ServicioFixture(equipos, estadios, partidos, grupos, parametros, motores, logs, usuarios).GenerarFixture(new ParametrosFixtureDto
+        {
+            SemillaFixture = 2026, FechaInicioTorneo = new DateOnly(2026, 6, 1), MaxPartidosPorDia = 3,
+            SeparacionEntreFechas = 3, MotorSimulacion = "Probabilístico"
+        });
+        new ServicioCruces(grupos, partidos, estadios, new ServicioEstadisticas(partidos), logs, usuarios, simulacion).SimularTorneo(2026);
     }
 
     private static SqlContext Abrir(BaseDemo visita)
