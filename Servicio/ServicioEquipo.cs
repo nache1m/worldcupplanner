@@ -87,10 +87,13 @@ public class ServicioEquipo
 
     public void ActualizarEquipo(string nombreActual, EquipoDto equipoDto)
     {
-        if (_repositorioEquipo.Obtener(nombreActual) is null)
-            throw new InvalidOperationException($"No existe un equipo con el nombre {nombreActual}.");
+        var equipo = _repositorioEquipo.Obtener(nombreActual)
+            ?? throw new InvalidOperationException($"No existe un equipo con el nombre {nombreActual}.");
 
         var equipoActualizado = AEntidad(equipoDto);
+        // El ranking actual ya incluye los partidos jugados: solo un valor nuevo cambia la base del recálculo.
+        if (equipoActualizado.RankingFifa == equipo.RankingFifa)
+            equipoActualizado.RankingFifaInicial = equipo.RankingFifaInicial;
         ValidarCupoDisponible(equipoActualizado, nombreActual);
         _repositorioEquipo.Actualizar(nombreActual, equipoActualizado);
         _servicioLogs?.RegistrarAccion("ActualizarEquipo", $"Equipo actualizado: {nombreActual} -> {equipoActualizado.Nombre}", _servicioUsuario?.ObtenerUsuarioLogeado());
