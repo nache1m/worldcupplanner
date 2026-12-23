@@ -89,7 +89,7 @@
                     {
                         <li @key="p.Id" class="encuentro @(_recientes.Contains(p.Id) ? "reciente" : "")" style="--i:@(_recientes.Count > 1 ? Math.Min(i, 12) : 0)">
                             <p class="encuentro-cuando"><b>@p.Fecha.ToString("HH:mm")</b> @Instancia(p)</p>
-                            <p class="bando local @Clase(p, p.EquipoLocal)">@p.EquipoLocal.Nombre</p>
+                            <p class="bando local @Clase(p, p.EquipoLocal)">@p.EquipoLocal.Nombre<Bandera Equipo="p.EquipoLocal"/></p>
                             <p class="marcador">
                                 @if (p.Jugado)
                                 {
@@ -101,7 +101,7 @@
                                     <span>vs</span>
                                 }
                             </p>
-                            <p class="bando @Clase(p, p.EquipoVisitante)">@p.EquipoVisitante.Nombre</p>
+                            <p class="bando @Clase(p, p.EquipoVisitante)"><Bandera Equipo="p.EquipoVisitante"/>@p.EquipoVisitante.Nombre</p>
                             <p class="encuentro-donde">@p.Estadio.Nombre
                                 @if (p.AmarillasLocal + p.RojasLocal + p.AmarillasVisitante + p.RojasVisitante > 0)
                                 {
