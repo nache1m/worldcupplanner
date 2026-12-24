@@ -2,7 +2,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS compilacion
 WORKDIR /src
 COPY . .
-RUN dotnet publish InterfazUsuario/InterfazUsuario.csproj -c Release -o /app
+RUN dotnet publish InterfazUsuario/InterfazUsuario.csproj -c Release -r linux-x64 --self-contained false -p:PublishReadyToRun=true -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
@@ -10,6 +10,9 @@ COPY --from=compilacion /app .
 ENV ASPNETCORE_HTTP_PORTS=80 \
     ASPNETCORE_FORWARDEDHEADERS_ENABLED=true \
     Demo=true \
-    BaseEnMemoria=true
+    BaseEnMemoria=true \
+    Claves=/app/claves
+# Un primer arranque crea las claves que comparten todas las copias.
+RUN timeout 20 dotnet InterfazUsuario.dll; ls claves/key-*.xml
 EXPOSE 80
 ENTRYPOINT ["dotnet", "InterfazUsuario.dll"]

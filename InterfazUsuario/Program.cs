@@ -2,6 +2,7 @@ using InterfazUsuario.Components;
 using InterfazUsuario.Controladores;
 using InterfazUsuario.Data;
 using Dominio;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Repositorio;
 using Repositorio.DataAccess;
@@ -22,6 +23,11 @@ builder.Services.AddDbContext<SqlContext>((servicios, options) =>
     else options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 
+
+// Con varias copias del servidor, una arma la página y otra puede atender la conexión: necesitan las mismas claves.
+if (builder.Configuration["Claves"] is { } claves)
+    builder.Services.AddDataProtection().SetApplicationName("InterfazUsuario")
+        .SetDefaultKeyLifetime(TimeSpan.FromDays(3650)).PersistKeysToFileSystem(new DirectoryInfo(claves));
 
 builder.Services.AddScoped<IRepositorioLogs, RepositorioLogs>();
 builder.Services.AddScoped<IServicioLogs, ServicioLogs>();
