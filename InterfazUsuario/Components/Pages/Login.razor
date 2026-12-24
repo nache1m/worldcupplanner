@@ -23,13 +23,13 @@
                         @foreach (var cuenta in CuentasDemo.Todas)
                         {
                             var principal = cuenta.Rol == Roles.Administrador;
-                            <button type="button" class="boton @(principal ? "boton-principal" : "")" @onclick="() => Entrar(cuenta.Email, cuenta.Contrasena)">
+                            <button type="button" class="boton @(principal ? "boton-principal" : "")" disabled="@(!_conectada)" @onclick="() => Entrar(cuenta.Email, cuenta.Contrasena)">
                                 <b>@(principal ? "Entrar como administrador" : cuenta.Rol)</b>
                                 <small>@cuenta.Tarea</small>
                             </button>
                         }
                     </div>
-                    <p>Son cuentas de prueba, no hace falta registrarse.</p>
+                    <p role="status">@(_conectada ? "Son cuentas de prueba, no hace falta registrarse." : "Preparando la demo…")</p>
                     @if (!_conCuenta) { @MensajeError }
                 }
                 else
@@ -58,6 +58,7 @@
     private string _error = "";
     private bool _conCuenta;
     private bool _demo;
+    private bool _conectada; // La página se ve antes de que los botones respondan.
     private Equipo?[][]? _rondas;
     private string? _campeon;
 
@@ -80,6 +81,13 @@
         if (RondasLlaves.Ultima(rondas) != RondasLlaves.Campeon) return;
         _campeon = rondas[RondasLlaves.Final][0]!.Vencedor!.Nombre;
         _rondas = RondasLlaves.Embudo(ServicioGrupo.ObtenerGrupos().OrderBy(g => g.Nombre).SelectMany(g => g.Equipos), rondas);
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender || !_demo) return;
+        _conectada = true;
+        StateHasChanged();
     }
 
     private Task EntrarConCuenta()

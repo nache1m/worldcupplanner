@@ -32,7 +32,9 @@
 <script src="lib/gsap/gsap.min.js"></script>
 @* GSAP redondea los píxeles: las franjas, que se trazan de 1 a 0, aparecerían enteras de golpe. *@
 <script>gsap.defaults({ autoRound: false });</script>
-<script src="_framework/blazor.web.js"></script>
+<script src="_framework/blazor.web.js" autostart="false"></script>
+@* Directo a WebSocket (1): la negociación previa falla si cada pedido lo atiende otra copia del servidor. *@
+<script>Blazor.start({ circuit: { configureSignalR: c => c.withUrl('_blazor', { skipNegotiation: true, transport: 1 }) } });</script>
 </body>
 
 </html>
